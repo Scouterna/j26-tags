@@ -188,6 +188,10 @@ they are built with the router's `createLink`.
   denormalized alongside (`updatedBy` / `updatedByName`) — there is no local User
   table. Machine-API writes leave `updatedBy` null and set `updatedByName` to
   `API_ACTOR_NAME`.
+- **Never edit an applied migration.** Rewriting one breaks Prisma's recorded
+  checksum and strands every database that already ran it — the app then fails with
+  "column does not exist" against a client generated from the new schema. Add a new
+  migration instead, and guard DDL with `IF EXISTS` so replaying the chain is safe.
 - `prisma migrate diff --from-empty` emits a `CREATE SCHEMA IF NOT EXISTS "public"`
   line that fails with `permission denied for database` under a non-owner role.
   Strip it from any hand-generated migration.
