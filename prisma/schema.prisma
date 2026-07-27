@@ -1,0 +1,34 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Tag {
+  /// Normalised RFID UID: uppercase hex with separators stripped. Also the
+  /// lookup key used by the machine API. See src/lib/tag-id.ts.
+  id String @id
+
+  /// Scout group (kår) name, or "Funktionär" for staff.
+  group String
+
+  /// External group ID. Null for staff and for groups without one.
+  groupId String?
+
+  lat Float?
+  lng Float?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  /// Keycloak `sub` and denormalised display name of whoever last touched the
+  /// tag. No local User table — same pattern as j26-platsbank.
+  updatedBy     String?
+  updatedByName String?
+
+  @@index([group])
+  @@index([groupId])
+}
