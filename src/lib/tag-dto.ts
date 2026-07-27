@@ -12,7 +12,7 @@ export const API_ACTOR_NAME = "Maskin-API";
  *
  * `group`, `lat` and `lng` are RESOLVED values, not stored columns — they come from
  * the Group/Member lookup tables. Keeping those key names means a client that only
- * wants "which group, and where" needs no changes, while `groupNo`/`memberNo` and
+ * wants "which group, and where" needs no changes, while `groupId`/`memberNo` and
  * `resolved` are there for clients that care about the references themselves.
  *
  * Audit fields (`updatedBy`, `updatedByName`) are deliberately excluded — machine
@@ -21,10 +21,10 @@ export const API_ACTOR_NAME = "Maskin-API";
 export interface TagDto {
 	tagId: string;
 	/** Scout group number the tag points at. */
-	groupNo: string | null;
+	groupId: string | null;
 	/** Member number the tag points at. */
 	memberNo: string | null;
-	/** Group name, resolved from groupNo. Null when unknown or not referenced. */
+	/** Group name, resolved from groupId. Null when unknown or not referenced. */
 	group: string | null;
 	lat: number | null;
 	lng: number | null;
@@ -40,7 +40,7 @@ export interface TagDto {
 export function toTagDto(tag: ResolvedTag): TagDto {
 	return {
 		tagId: tag.tagId,
-		groupNo: tag.groupNo,
+		groupId: tag.groupId,
 		memberNo: tag.memberNo,
 		group: tag.group,
 		lat: tag.lat,

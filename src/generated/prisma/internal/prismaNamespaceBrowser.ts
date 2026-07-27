@@ -74,7 +74,7 @@ export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof
 
 export const TagScalarFieldEnum = {
   id: 'id',
-  groupNo: 'groupNo',
+  groupId: 'groupId',
   memberNo: 'memberNo',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
@@ -86,7 +86,7 @@ export type TagScalarFieldEnum = (typeof TagScalarFieldEnum)[keyof typeof TagSca
 
 
 export const GroupScalarFieldEnum = {
-  groupNo: 'groupNo',
+  groupId: 'groupId',
   name: 'name',
   lat: 'lat',
   lng: 'lng',

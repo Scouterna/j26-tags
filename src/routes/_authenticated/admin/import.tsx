@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_authenticated/admin/import")({
 	component: ImportPage,
 });
 
-const EXAMPLE = `tagId;groupNo;memberNo
+const EXAMPLE = `tagId;groupId;memberNo
 04:A2:1B;1234;555001
 CAFE0001;1234;
 DEADBEEF;;901234`;
@@ -49,7 +49,7 @@ function ImportPage() {
 				<Stack direction="row" spacing={1}>
 					<ButtonLink
 						to="/admin"
-						search={{ q: "", groupNo: "", page: 1 }}
+						search={{ q: "", groupId: "", page: 1 }}
 						variant="text"
 					>
 						Tillbaka
@@ -67,7 +67,7 @@ function ImportPage() {
 				help={
 					<>
 						Kolumnen <code>tagId</code> krävs, och varje rad måste ha{" "}
-						<code>groupNo</code>, <code>memberNo</code> eller båda. Kårnamn och
+						<code>groupId</code>, <code>memberNo</code> eller båda. Kårnamn och
 						position hämtas från kår- och medlemsregistret — de anges inte här.
 						Både <code>,</code> och <code>;</code> som avgränsare fungerar.
 					</>
@@ -147,12 +147,12 @@ function PreviewSection({ preview }: { preview: ImportPreview }) {
 									{row.tagId}
 								</TableCell>
 								<TableCell>
-									{row.groupNo ? (
+									{row.groupId ? (
 										<Stack direction="row" spacing={0.5} alignItems="center">
 											<span>
 												{row.groupName
-													? `${row.groupNo} — ${row.groupName}`
-													: row.groupNo}
+													? `${row.groupId} — ${row.groupName}`
+													: row.groupId}
 											</span>
 											{row.hasUnresolvedRefs && !row.groupName && (
 												<Tooltip title="Kåren finns inte i kårregistret ännu">

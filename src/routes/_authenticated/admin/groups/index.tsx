@@ -81,13 +81,13 @@ function GroupListPage() {
 
 	if (!data) return <AccessDenied />;
 
-	async function handleDelete(groupNo: string, name: string) {
-		if (!window.confirm(`Ta bort kåren ${groupNo} — ${name}?`)) return;
-		setDeleting(groupNo);
+	async function handleDelete(groupId: string, name: string) {
+		if (!window.confirm(`Ta bort kåren ${groupId} — ${name}?`)) return;
+		setDeleting(groupId);
 		try {
 			// Tags keep the number and become unresolved; warn with the count so the
 			// operator knows the blast radius after the fact.
-			const { orphaned } = await deleteGroup({ data: { groupNo } });
+			const { orphaned } = await deleteGroup({ data: { groupId } });
 			if (orphaned > 0) {
 				window.alert(
 					`Kåren togs bort. ${orphaned} tagg(ar) pekar nu på ett okänt kårnummer.`,
@@ -115,7 +115,7 @@ function GroupListPage() {
 				<Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
 					<ButtonLink
 						to="/admin"
-						search={{ q: "", groupNo: "", page: 1 }}
+						search={{ q: "", groupId: "", page: 1 }}
 						variant="text"
 					>
 						Taggar
@@ -171,9 +171,9 @@ function GroupListPage() {
 							</TableRow>
 						)}
 						{data.groups.map((group) => (
-							<TableRow key={group.groupNo} hover>
+							<TableRow key={group.groupId} hover>
 								<TableCell sx={{ fontFamily: "monospace" }}>
-									{group.groupNo}
+									{group.groupId}
 								</TableCell>
 								<TableCell>{group.name}</TableCell>
 								<TableCell>
@@ -187,8 +187,8 @@ function GroupListPage() {
 								<TableCell align="right">
 									<Tooltip title="Redigera">
 										<IconButtonLink
-											to="/admin/groups/$groupNo/edit"
-											params={{ groupNo: group.groupNo }}
+											to="/admin/groups/$groupId/edit"
+											params={{ groupId: group.groupId }}
 											size="small"
 										>
 											<EditIcon fontSize="small" />
@@ -198,9 +198,9 @@ function GroupListPage() {
 										<IconButton
 											size="small"
 											onClick={() =>
-												void handleDelete(group.groupNo, group.name)
+												void handleDelete(group.groupId, group.name)
 											}
-											disabled={deleting === group.groupNo}
+											disabled={deleting === group.groupId}
 										>
 											<DeleteIcon fontSize="small" />
 										</IconButton>

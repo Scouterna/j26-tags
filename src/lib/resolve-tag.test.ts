@@ -11,14 +11,14 @@ const AT = new Date("2026-07-27T09:00:00.000Z");
 
 const tag = (over: Partial<TagRecord> = {}): TagRecord => ({
 	id: "04A21B",
-	groupNo: null,
+	groupId: null,
 	memberNo: null,
 	updatedAt: AT,
 	...over,
 });
 
 const group = (over: Partial<GroupRecord> = {}): GroupRecord => ({
-	groupNo: "1234",
+	groupId: "1234",
 	name: "Bromma Scoutkår",
 	lat: 57.7089,
 	lng: 11.9746,
@@ -35,7 +35,7 @@ const member = (over: Partial<MemberRecord> = {}): MemberRecord => ({
 describe("resolveTag", () => {
 	it("prefers the group's camp site over the member's position", () => {
 		const result = resolveTag(
-			tag({ groupNo: "1234", memberNo: "555001" }),
+			tag({ groupId: "1234", memberNo: "555001" }),
 			group(),
 			member(),
 		);
@@ -51,7 +51,7 @@ describe("resolveTag", () => {
 
 	it("falls back to the member when the group has no coordinates", () => {
 		const result = resolveTag(
-			tag({ groupNo: "1234", memberNo: "555001" }),
+			tag({ groupId: "1234", memberNo: "555001" }),
 			group({ lat: null, lng: null }),
 			member(),
 		);
@@ -68,7 +68,7 @@ describe("resolveTag", () => {
 		const result = resolveTag(tag({ memberNo: "555001" }), null, member());
 		expect(result).toMatchObject({
 			group: null,
-			groupNo: null,
+			groupId: null,
 			memberNo: "555001",
 			coordinateSource: "member",
 			resolved: true,
@@ -76,7 +76,7 @@ describe("resolveTag", () => {
 	});
 
 	it("resolves a group-only tag", () => {
-		const result = resolveTag(tag({ groupNo: "1234" }), group(), null);
+		const result = resolveTag(tag({ groupId: "1234" }), group(), null);
 		expect(result).toMatchObject({
 			group: "Bromma Scoutkår",
 			coordinateSource: "group",
@@ -85,9 +85,9 @@ describe("resolveTag", () => {
 	});
 
 	it("reports an unresolved group reference but keeps the number", () => {
-		const result = resolveTag(tag({ groupNo: "9999" }), null, null);
+		const result = resolveTag(tag({ groupId: "9999" }), null, null);
 		expect(result).toMatchObject({
-			groupNo: "9999",
+			groupId: "9999",
 			group: null,
 			lat: null,
 			lng: null,
@@ -99,7 +99,7 @@ describe("resolveTag", () => {
 
 	it("reports both references as unresolved", () => {
 		const result = resolveTag(
-			tag({ groupNo: "9999", memberNo: "888" }),
+			tag({ groupId: "9999", memberNo: "888" }),
 			null,
 			null,
 		);
@@ -109,7 +109,7 @@ describe("resolveTag", () => {
 
 	it("still resolves partially — a known member with an unknown group", () => {
 		const result = resolveTag(
-			tag({ groupNo: "9999", memberNo: "555001" }),
+			tag({ groupId: "9999", memberNo: "555001" }),
 			null,
 			member(),
 		);
@@ -130,7 +130,7 @@ describe("resolveTag", () => {
 
 	it("yields no coordinates when neither record has any", () => {
 		const result = resolveTag(
-			tag({ groupNo: "1234", memberNo: "555001" }),
+			tag({ groupId: "1234", memberNo: "555001" }),
 			group({ lat: null, lng: null }),
 			member({ lat: null, lng: null }),
 		);
@@ -144,7 +144,7 @@ describe("resolveTag", () => {
 
 	it("accepts 0,0 as real coordinates", () => {
 		const result = resolveTag(
-			tag({ groupNo: "1234" }),
+			tag({ groupId: "1234" }),
 			group({ lat: 0, lng: 0 }),
 			null,
 		);
@@ -156,9 +156,9 @@ describe("resolveTags", () => {
 	it("matches each tag to its own group and member", () => {
 		const results = resolveTags(
 			[
-				tag({ id: "A1B2", groupNo: "1234" }),
+				tag({ id: "A1B2", groupId: "1234" }),
 				tag({ id: "C3D4", memberNo: "555001" }),
-				tag({ id: "E5F6", groupNo: "9999" }),
+				tag({ id: "E5F6", groupId: "9999" }),
 			],
 			[group()],
 			[member()],

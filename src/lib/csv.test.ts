@@ -10,7 +10,7 @@ describe("parseTagCsv", () => {
 	it("parses a plain comma-separated file", () => {
 		const { rows, errors } = parseTagCsv(
 			[
-				"tagId,groupNo,memberNo",
+				"tagId,groupId,memberNo",
 				"04:a2:1b,1234,555001",
 				"DEADBEEF,,901234",
 				"CAFE0001,5678,",
@@ -19,20 +19,20 @@ describe("parseTagCsv", () => {
 
 		expect(errors).toEqual([]);
 		expect(rows).toEqual([
-			{ rowNumber: 2, tagId: "04A21B", groupNo: "1234", memberNo: "555001" },
-			{ rowNumber: 3, tagId: "DEADBEEF", groupNo: null, memberNo: "901234" },
-			{ rowNumber: 4, tagId: "CAFE0001", groupNo: "5678", memberNo: null },
+			{ rowNumber: 2, tagId: "04A21B", groupId: "1234", memberNo: "555001" },
+			{ rowNumber: 3, tagId: "DEADBEEF", groupId: null, memberNo: "901234" },
+			{ rowNumber: 4, tagId: "CAFE0001", groupId: "5678", memberNo: null },
 		]);
 	});
 
 	it("handles semicolon delimiters from Swedish Excel", () => {
-		const { rows, errors } = parseTagCsv("tagId;groupNo\n04A21B;1234");
+		const { rows, errors } = parseTagCsv("tagId;groupId\n04A21B;1234");
 		expect(errors).toEqual([]);
-		expect(rows[0]).toMatchObject({ tagId: "04A21B", groupNo: "1234" });
+		expect(rows[0]).toMatchObject({ tagId: "04A21B", groupId: "1234" });
 	});
 
 	it("strips a UTF-8 BOM before reading the header", () => {
-		const { rows, errors } = parseTagCsv("﻿tagId,groupNo\n04A21B,1234");
+		const { rows, errors } = parseTagCsv("﻿tagId,groupId\n04A21B,1234");
 		expect(errors).toEqual([]);
 		expect(rows).toHaveLength(1);
 	});
@@ -42,21 +42,21 @@ describe("parseTagCsv", () => {
 		expect(errors).toEqual([]);
 		expect(rows[0]).toMatchObject({
 			tagId: "04A21B",
-			groupNo: null,
+			groupId: null,
 			memberNo: "555001",
 		});
 	});
 
 	it("skips blank lines without counting them as rows", () => {
 		const { rows, errors } = parseTagCsv(
-			"tagId,groupNo\n\n04A21B,1234\n\nCAFE0001,5678\n",
+			"tagId,groupId\n\n04A21B,1234\n\nCAFE0001,5678\n",
 		);
 		expect(errors).toEqual([]);
 		expect(rows.map((r) => r.rowNumber)).toEqual([3, 5]);
 	});
 
 	it("requires a group or member reference on every row", () => {
-		const { rows, errors } = parseTagCsv("tagId,groupNo,memberNo\n04A21B,,");
+		const { rows, errors } = parseTagCsv("tagId,groupId,memberNo\n04A21B,,");
 		expect(rows).toEqual([]);
 		expect(errors).toEqual([
 			{ rowNumber: 2, message: "Ange kårnummer eller medlemsnummer." },
@@ -64,20 +64,20 @@ describe("parseTagCsv", () => {
 	});
 
 	it("reports an invalid tag id with its line number", () => {
-		const { errors } = parseTagCsv("tagId,groupNo\n!!,1234");
+		const { errors } = parseTagCsv("tagId,groupId\n!!,1234");
 		expect(errors).toEqual([
 			{ rowNumber: 2, message: 'Ogiltigt tagg-ID: "!!"' },
 		]);
 	});
 
 	it("reports a malformed group number", () => {
-		const { errors } = parseTagCsv("tagId,groupNo\n04A21B,12/34");
+		const { errors } = parseTagCsv("tagId,groupId\n04A21B,12/34");
 		expect(errors[0].message).toBe("Ogiltigt kårnummer.");
 	});
 
 	it("reports a duplicate tag id within the batch", () => {
 		const { rows, errors } = parseTagCsv(
-			"tagId,groupNo\n04A21B,1234\n04:a2:1b,5678",
+			"tagId,groupId\n04A21B,1234\n04:a2:1b,5678",
 		);
 		expect(rows).toHaveLength(1);
 		expect(errors[0].rowNumber).toBe(3);
@@ -85,8 +85,8 @@ describe("parseTagCsv", () => {
 	});
 
 	it("treats placeholder values as blank", () => {
-		const { rows } = parseTagCsv("tagId,groupNo,memberNo\n04A21B,-,555001");
-		expect(rows[0]).toMatchObject({ groupNo: null, memberNo: "555001" });
+		const { rows } = parseTagCsv("tagId,groupId,memberNo\n04A21B,-,555001");
+		expect(rows[0]).toMatchObject({ groupId: null, memberNo: "555001" });
 	});
 
 	it("throws on an empty file", () => {
@@ -94,7 +94,7 @@ describe("parseTagCsv", () => {
 	});
 
 	it("throws when the tagId column is missing", () => {
-		expect(() => parseTagCsv("groupNo\n1234")).toThrow(/saknar kolumn/);
+		expect(() => parseTagCsv("groupId\n1234")).toThrow(/saknar kolumn/);
 	});
 
 	it("throws on a column that no longer exists, so stale files are caught", () => {
@@ -109,7 +109,7 @@ describe("parseGroupCsv", () => {
 	it("parses groups with and without coordinates", () => {
 		const { rows, errors } = parseGroupCsv(
 			[
-				"groupNo;name;lat;lng",
+				"groupId;name;lat;lng",
 				"1234;Bromma Scoutkår;57,7089;11,9746",
 				"5678;Lund Scoutkår;;",
 			].join("\n"),
@@ -118,12 +118,12 @@ describe("parseGroupCsv", () => {
 		expect(errors).toEqual([]);
 		expect(rows[0]).toMatchObject({
 			rowNumber: 2,
-			groupNo: "1234",
+			groupId: "1234",
 			name: "Bromma Scoutkår",
 		});
 		expect(rows[0].lat).toBeCloseTo(57.7089);
 		expect(rows[1]).toMatchObject({
-			groupNo: "5678",
+			groupId: "5678",
 			name: "Lund Scoutkår",
 			lat: null,
 			lng: null,
@@ -132,37 +132,37 @@ describe("parseGroupCsv", () => {
 
 	it("honours quoted names containing the delimiter", () => {
 		const { rows, errors } = parseGroupCsv(
-			'groupNo,name\n1234,"Bromma, Stockholm"',
+			'groupId,name\n1234,"Bromma, Stockholm"',
 		);
 		expect(errors).toEqual([]);
 		expect(rows[0].name).toBe("Bromma, Stockholm");
 	});
 
 	it("requires a name", () => {
-		const { errors } = parseGroupCsv("groupNo,name\n1234,");
+		const { errors } = parseGroupCsv("groupId,name\n1234,");
 		expect(errors[0].message).toBe("Kårnamn måste anges.");
 	});
 
 	it("rejects a half-specified coordinate pair", () => {
-		const { errors } = parseGroupCsv("groupNo,name,lat,lng\n1234,B,57.7,");
+		const { errors } = parseGroupCsv("groupId,name,lat,lng\n1234,B,57.7,");
 		expect(errors[0].message).toContain("både latitud och longitud");
 	});
 
 	it("rejects out-of-range coordinates", () => {
-		const { errors } = parseGroupCsv("groupNo,name,lat,lng\n1234,B,91,11");
+		const { errors } = parseGroupCsv("groupId,name,lat,lng\n1234,B,91,11");
 		expect(errors[0].message).toContain("Latitud");
 	});
 
 	it("reports duplicate group numbers", () => {
 		const { rows, errors } = parseGroupCsv(
-			"groupNo,name\n1234,Bromma\n1234,Annan",
+			"groupId,name\n1234,Bromma\n1234,Annan",
 		);
 		expect(rows).toHaveLength(1);
 		expect(errors[0].message).toContain("flera gånger");
 	});
 
 	it("throws when name is missing from the header", () => {
-		expect(() => parseGroupCsv("groupNo\n1234")).toThrow(/saknar kolumn/);
+		expect(() => parseGroupCsv("groupId\n1234")).toThrow(/saknar kolumn/);
 	});
 });
 

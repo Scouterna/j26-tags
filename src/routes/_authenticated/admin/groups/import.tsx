@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authenticated/admin/groups/import")({
 	component: ImportGroupsPage,
 });
 
-const EXAMPLE = `groupNo;name;lat;lng
+const EXAMPLE = `groupId;name;lat;lng
 1234;Bromma Scoutkår;57,7089;11,9746
 5678;Lund Scoutkår;;`;
 
@@ -49,7 +49,7 @@ function ImportGroupsPage() {
 			<CsvImportForm<LookupImportPreview>
 				help={
 					<>
-						Kolumnerna <code>groupNo</code> och <code>name</code> krävs;{" "}
+						Kolumnerna <code>groupId</code> och <code>name</code> krävs;{" "}
 						<code>lat</code> och <code>lng</code> är valfria. Positionen är
 						kårens lägerplats och används för alla taggar i kåren.
 					</>

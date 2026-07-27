@@ -169,14 +169,14 @@ function parseCsv<T>(text: string, shape: CsvShape<T>): ParseCsvResult<T> {
 export interface ParsedTagRow {
 	rowNumber: number;
 	tagId: string;
-	groupNo: string | null;
+	groupId: string | null;
 	memberNo: string | null;
 }
 
 export function parseTagCsv(text: string): ParseCsvResult<ParsedTagRow> {
 	return parseCsv<ParsedTagRow>(text, {
 		required: ["tagId"],
-		known: ["tagId", "groupNo", "memberNo"],
+		known: ["tagId", "groupId", "memberNo"],
 		parseRow: (get, rowNumber) => {
 			const rawTagId = get("tagId");
 			const tagId = parseTagId(rawTagId);
@@ -185,7 +185,7 @@ export function parseTagCsv(text: string): ParseCsvResult<ParsedTagRow> {
 			}
 
 			const refs = parseTagRefs({
-				groupNo: get("groupNo"),
+				groupId: get("groupId"),
 				memberNo: get("memberNo"),
 			});
 			if (!refs.ok) return { ok: false, message: refs.message };
@@ -202,7 +202,7 @@ export function parseTagCsv(text: string): ParseCsvResult<ParsedTagRow> {
 
 export interface ParsedGroupRow {
 	rowNumber: number;
-	groupNo: string;
+	groupId: string;
 	name: string;
 	lat: number | null;
 	lng: number | null;
@@ -210,15 +210,15 @@ export interface ParsedGroupRow {
 
 export function parseGroupCsv(text: string): ParseCsvResult<ParsedGroupRow> {
 	return parseCsv<ParsedGroupRow>(text, {
-		required: ["groupNo", "name"],
-		known: ["groupNo", "name", "lat", "lng"],
+		required: ["groupId", "name"],
+		known: ["groupId", "name", "lat", "lng"],
 		parseRow: (get, rowNumber) => {
-			const rawGroupNo = get("groupNo");
-			const groupNo = parseReferenceNo(rawGroupNo);
-			if (!groupNo) {
+			const rawGroupId = get("groupId");
+			const groupId = parseReferenceNo(rawGroupId);
+			if (!groupId) {
 				return {
 					ok: false,
-					message: `Ogiltigt kårnummer: "${rawGroupNo ?? ""}"`,
+					message: `Ogiltigt kårnummer: "${rawGroupId ?? ""}"`,
 				};
 			}
 
@@ -229,9 +229,9 @@ export function parseGroupCsv(text: string): ParseCsvResult<ParsedGroupRow> {
 			});
 			if (!fields.ok) return { ok: false, message: fields.message };
 
-			return { ok: true, value: { rowNumber, groupNo, ...fields.value } };
+			return { ok: true, value: { rowNumber, groupId, ...fields.value } };
 		},
-		keyOf: (row) => row.groupNo,
+		keyOf: (row) => row.groupId,
 		duplicateMessage: (key, first) =>
 			`Kårnummer ${key} förekommer flera gånger (även på rad ${first})`,
 	});

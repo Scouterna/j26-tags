@@ -61,7 +61,7 @@ function NewTagPage() {
 			});
 			await navigate({
 				to: "/admin",
-				search: { q: "", groupNo: "", page: 1 },
+				search: { q: "", groupId: "", page: 1 },
 			});
 		} catch (err) {
 			setError(
@@ -119,7 +119,7 @@ function NewTagPage() {
 							onClick={() =>
 								void navigate({
 									to: "/admin",
-									search: { q: "", groupNo: "", page: 1 },
+									search: { q: "", groupId: "", page: 1 },
 								})
 							}
 						>

@@ -24,8 +24,8 @@ group name and the coordinates live in two lookup tables and are resolved when a
 tag is read:
 
 ```
-Tag     id (UID)  →  groupNo?  memberNo?
-Group   groupNo   →  name, lat?, lng?
+Tag     id (UID)  →  groupId?  memberNo?
+Group   groupId   →  name, lat?, lng?
 Member  memberNo  →  lat?, lng?
 ```
 
@@ -111,7 +111,7 @@ tag. `resolved: false` means a referenced group or member has not been imported 
   "tags": [
     {
       "tagId": "04A21B",
-      "groupNo": "1234",
+      "groupId": "1234",
       "memberNo": "555001",
       "group": "Bromma Scoutkår",
       "lat": 57.7089,
@@ -131,14 +131,14 @@ The same object, or `404 {"error":"not_found"}`.
 
 ### `POST /_services/tags/api/tags`
 
-Register a new tag. `tagId` is required, plus **at least one** of `groupNo` and
+Register a new tag. `tagId` is required, plus **at least one** of `groupId` and
 `memberNo`. The group name and coordinates are not accepted here — they belong to
 the group and member records.
 
 ```bash
 curl -X POST https://app.jamboree.se/_services/tags/api/tags \
   -H "X-API-Key: $TAGS_API_KEY" -H 'Content-Type: application/json' \
-  -d '{"tagId":"04:A2:1B","groupNo":"1234","memberNo":"555001"}'
+  -d '{"tagId":"04:A2:1B","groupId":"1234","memberNo":"555001"}'
 ```
 
 `201` with the created tag, resolved — so a `resolved: false` in the response tells
@@ -161,9 +161,9 @@ Machine clients should match on the `error` code, not the HTTP body prose.
 |---|---|---|
 | 400 | `invalid_json`, `invalid_body` | Body was not a JSON object |
 | 400 | `invalid_tag_id` | Missing or unusable `tagId` |
-| 400 | `missing_reference` | Neither `groupNo` nor `memberNo` given |
-| 400 | `invalid_group_no`, `invalid_member_no` | Malformed reference number |
-| 400 | `moved_field` | Sent `group`, `groupId`, `lat` or `lng` — see `fields` in the body |
+| 400 | `missing_reference` | Neither `groupId` nor `memberNo` given |
+| 400 | `invalid_group_id`, `invalid_member_no` | Malformed reference number |
+| 400 | `moved_field` | Sent `group`, `lat` or `lng` — see `fields` in the body |
 | 401 | — | Missing or wrong API key |
 | 404 | `not_found` | No such tag |
 | 405 | `method_not_allowed` | See the `Allow` header |
@@ -195,26 +195,38 @@ from the shell navigation entirely.
 ## CSV import formats
 
 Three separate imports, one per table. All of them: header row required, column
-order free, `,` or `;` as the delimiter, `,` accepted as a decimal separator, and a
-UTF-8 BOM tolerated. Blank, `-`, `null` and `n/a` all mean "not set".
+order free, `,` or `;` as the delimiter, and `,` accepted as a decimal separator.
+Blank, `-`, `null` and `n/a` all mean "not set".
+
+**Encoding is handled for you.** Uploads are decoded by sniffing the bytes — BOM
+first, then strict UTF-8, falling back to Windows-1252 (what desktop Excel's plain
+"CSV" export writes). UTF-16 works too. So a file saved from Excel any of the usual
+ways imports with å ä ö intact, and the form reports which encoding it used when it
+isn't UTF-8.
+
+The one case that can't be rescued is a file whose characters were **already
+destroyed before upload** — if å arrives as a literal `?` or `�`, the information
+is gone. The import form detects this and tells the operator to re-save from Excel
+as **CSV UTF-8 (comma delimited)** rather than plain **CSV**. The downloadable
+samples all carry a UTF-8 BOM so Excel opens them correctly in the first place.
 
 Each is previewed first and committed as a **single transaction** — if any row is
 invalid, nothing is written. Ready-made samples live in [`public/`](public) and are
 linked for download from each import page.
 
-**Tags** — `tagId` required, plus at least one of `groupNo`/`memberNo` per row:
+**Tags** — `tagId` required, plus at least one of `groupId`/`memberNo` per row:
 
 ```csv
-tagId;groupNo;memberNo
+tagId;groupId;memberNo
 04:A2:1B;1234;555001
 CAFE0001;1234;
 DEADBEEF;;901234
 ```
 
-**Groups** — `groupNo` and `name` required, coordinates optional:
+**Groups** — `groupId` and `name` required, coordinates optional:
 
 ```csv
-groupNo;name;lat;lng
+groupId;name;lat;lng
 1234;Bromma Scoutkår;57,7089;11,9746
 5678;Lund Scoutkår;;
 ```

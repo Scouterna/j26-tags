@@ -16,7 +16,7 @@ import { requireUser } from "#/server/auth";
 import { withLogging } from "#/server/utils";
 
 /**
- * Server functions for tags. A tag stores only references (groupNo, memberNo);
+ * Server functions for tags. A tag stores only references (groupId, memberNo);
  * the group name and coordinates are resolved from the lookup tables at read time
  * via #/lib/resolve-tag.
  *
@@ -55,7 +55,7 @@ function editorStamp(user: AppUser) {
 
 /** Validate the references a tag carries, surfacing the Swedish message. */
 function validateTagRefs(input: {
-	groupNo?: string | null;
+	groupId?: string | null;
 	memberNo?: string | null;
 }): TagRefs {
 	const result = parseTagRefs(input);
@@ -69,11 +69,11 @@ function validateTagRefs(input: {
  * both lookup tables.
  */
 async function loadReferences(
-	tags: Array<{ groupNo: string | null; memberNo: string | null }>,
+	tags: Array<{ groupId: string | null; memberNo: string | null }>,
 ): Promise<{ groups: GroupRecord[]; members: MemberRecord[] }> {
-	const groupNos = [
+	const groupIds = [
 		...new Set(
-			tags.map((t) => t.groupNo).filter((n): n is string => n !== null),
+			tags.map((t) => t.groupId).filter((n): n is string => n !== null),
 		),
 	];
 	const memberNos = [
@@ -83,10 +83,10 @@ async function loadReferences(
 	];
 
 	const [groups, members] = await Promise.all([
-		groupNos.length
+		groupIds.length
 			? prisma.group.findMany({
-					where: { groupNo: { in: groupNos } },
-					select: { groupNo: true, name: true, lat: true, lng: true },
+					where: { groupId: { in: groupIds } },
+					select: { groupId: true, name: true, lat: true, lng: true },
 				})
 			: Promise.resolve([]),
 		memberNos.length
@@ -104,7 +104,7 @@ export interface ListTagsInput {
 	/** Free-text search across tag id, group number, member number and group name. */
 	query?: string;
 	/** Exact group filter, as picked from the group dropdown. */
-	groupNo?: string;
+	groupId?: string;
 	/** 1-based. */
 	page?: number;
 	pageSize?: number;
@@ -134,27 +134,27 @@ export const listTags = createServerFn({ method: "GET" })
 			// Searching by group NAME has to go through the lookup table first: the
 			// name isn't on Tag any more, so resolve matching names to numbers and
 			// include those in the tag query.
-			let groupNosByName: string[] = [];
+			let groupIdsByName: string[] = [];
 			if (query) {
 				const matches = await prisma.group.findMany({
 					where: { name: { contains: query, mode: "insensitive" } },
-					select: { groupNo: true },
+					select: { groupId: true },
 					take: 200,
 				});
-				groupNosByName = matches.map((g) => g.groupNo);
+				groupIdsByName = matches.map((g) => g.groupId);
 			}
 
 			const where = {
-				...(data.groupNo ? { groupNo: data.groupNo } : {}),
+				...(data.groupId ? { groupId: data.groupId } : {}),
 				...(query
 					? {
 							OR: [
 								// Tag ids are stored normalised, so search the normalised form.
 								{ id: { startsWith: normalizeTagId(query) } },
-								{ groupNo: { contains: query, mode: "insensitive" as const } },
+								{ groupId: { contains: query, mode: "insensitive" as const } },
 								{ memberNo: { contains: query, mode: "insensitive" as const } },
-								...(groupNosByName.length
-									? [{ groupNo: { in: groupNosByName } }]
+								...(groupIdsByName.length
+									? [{ groupId: { in: groupIdsByName } }]
 									: []),
 							],
 						}
@@ -164,7 +164,7 @@ export const listTags = createServerFn({ method: "GET" })
 			const [tags, total] = await Promise.all([
 				prisma.tag.findMany({
 					where,
-					orderBy: [{ groupNo: "asc" }, { id: "asc" }],
+					orderBy: [{ groupId: "asc" }, { id: "asc" }],
 					skip: (page - 1) * pageSize,
 					take: pageSize,
 				}),
@@ -187,7 +187,7 @@ export const listGroupOptions = createServerFn({ method: "GET" }).handler(() =>
 	withLogging("listGroupOptions", async () => {
 		await requireLookup();
 		return prisma.group.findMany({
-			select: { groupNo: true, name: true },
+			select: { groupId: true, name: true },
 			orderBy: { name: "asc" },
 		});
 	}),
@@ -198,10 +198,10 @@ async function resolveOne(tagId: string): Promise<ResolvedTag | null> {
 	if (!tag) return null;
 
 	const [group, member] = await Promise.all([
-		tag.groupNo
+		tag.groupId
 			? prisma.group.findUnique({
-					where: { groupNo: tag.groupNo },
-					select: { groupNo: true, name: true, lat: true, lng: true },
+					where: { groupId: tag.groupId },
+					select: { groupId: true, name: true, lat: true, lng: true },
 				})
 			: Promise.resolve(null),
 		tag.memberNo
@@ -248,7 +248,7 @@ export const lookupTag = createServerFn({ method: "GET" })
 	);
 
 export interface TagRefInput {
-	groupNo?: string | null;
+	groupId?: string | null;
 	memberNo?: string | null;
 }
 
@@ -317,7 +317,7 @@ export type ImportMode = "create-only" | "upsert";
 export interface ImportPreviewRow {
 	rowNumber: number;
 	tagId: string;
-	groupNo: string | null;
+	groupId: string | null;
 	memberNo: string | null;
 	status: "new" | "update" | "skip";
 	/** Resolved group name, so the operator can sanity-check the numbers. */
@@ -366,7 +366,7 @@ async function buildPreview(
 	]);
 
 	const existingIds = new Set(existing.map((t) => t.id));
-	const groupsByNo = new Map(groups.map((g) => [g.groupNo, g]));
+	const groupsByNo = new Map(groups.map((g) => [g.groupId, g]));
 	const memberNos = new Set(members.map((m) => m.memberNo));
 
 	const rows: ImportPreviewRow[] = parsed.rows.map((row) => {
@@ -376,17 +376,17 @@ async function buildPreview(
 				? ("update" as const)
 				: ("skip" as const);
 
-		const groupMissing = row.groupNo !== null && !groupsByNo.has(row.groupNo);
+		const groupMissing = row.groupId !== null && !groupsByNo.has(row.groupId);
 		const memberMissing = row.memberNo !== null && !memberNos.has(row.memberNo);
 
 		return {
 			rowNumber: row.rowNumber,
 			tagId: row.tagId,
-			groupNo: row.groupNo,
+			groupId: row.groupId,
 			memberNo: row.memberNo,
 			status,
-			groupName: row.groupNo
-				? (groupsByNo.get(row.groupNo)?.name ?? null)
+			groupName: row.groupId
+				? (groupsByNo.get(row.groupId)?.name ?? null)
 				: null,
 			hasUnresolvedRefs: groupMissing || memberMissing,
 		};
@@ -440,7 +440,7 @@ export const commitImport = createServerFn({ method: "POST" })
 					prisma.tag.create({
 						data: {
 							id: row.tagId,
-							groupNo: row.groupNo,
+							groupId: row.groupId,
 							memberNo: row.memberNo,
 							...stamp,
 						},
@@ -450,7 +450,7 @@ export const commitImport = createServerFn({ method: "POST" })
 					prisma.tag.update({
 						where: { id: row.tagId },
 						data: {
-							groupNo: row.groupNo,
+							groupId: row.groupId,
 							memberNo: row.memberNo,
 							...stamp,
 						},

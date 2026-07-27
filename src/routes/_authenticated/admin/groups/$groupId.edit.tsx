@@ -21,11 +21,11 @@ import { useAppBarTitle } from "#/lib/use-app-bar-title";
 import { deleteGroup, getGroup, updateGroup } from "#/server/lookups";
 
 export const Route = createFileRoute(
-	"/_authenticated/admin/groups/$groupNo/edit",
+	"/_authenticated/admin/groups/$groupId/edit",
 )({
 	beforeLoad: ({ context }) => manageGuard(context.user),
 	loader: ({ context, params }) =>
-		context.canManage ? getGroup({ data: { groupNo: params.groupNo } }) : null,
+		context.canManage ? getGroup({ data: { groupId: params.groupId } }) : null,
 	component: EditGroupPage,
 });
 
@@ -65,7 +65,7 @@ function EditGroupPage() {
 		try {
 			await updateGroup({
 				data: {
-					groupNo: group.groupNo,
+					groupId: group.groupId,
 					name: name.trim(),
 					...coordinatesToInput(coords),
 				},
@@ -81,12 +81,12 @@ function EditGroupPage() {
 		const warning =
 			tagCount > 0
 				? `${tagCount} tagg(ar) pekar på den här kåren och blir olösta. Ta bort ändå?`
-				: `Ta bort kåren ${group.groupNo}?`;
+				: `Ta bort kåren ${group.groupId}?`;
 		if (!window.confirm(warning)) return;
 
 		setSubmitting(true);
 		try {
-			await deleteGroup({ data: { groupNo: group.groupNo } });
+			await deleteGroup({ data: { groupId: group.groupId } });
 			await backToList();
 		} catch {
 			setError("Kunde inte ta bort kåren. Försök igen.");
@@ -103,7 +103,7 @@ function EditGroupPage() {
 				<Stack spacing={3} mt={2}>
 					<TextField
 						label="Kårnummer"
-						value={group.groupNo}
+						value={group.groupId}
 						fullWidth
 						disabled
 						helperText="Kårnummer kan inte ändras — det är vad taggar pekar på."

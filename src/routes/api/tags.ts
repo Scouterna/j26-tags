@@ -13,8 +13,11 @@ import { parseTagId, parseTagRefs } from "#/lib/tag-input";
  * should match on the code, not on prose that may be reworded.
  */
 
-/** Fields that used to live on a tag and are now owned by Group/Member. */
-const MOVED_FIELDS = ["group", "groupId", "lat", "lng"] as const;
+/**
+ * Fields that used to live on a tag and are now owned by Group/Member. Note
+ * `groupId` is NOT here — it is the tag's own reference column, unchanged.
+ */
+const MOVED_FIELDS = ["group", "lat", "lng"] as const;
 
 export const Route = createFileRoute("/api/tags")({
 	server: {
@@ -25,11 +28,11 @@ export const Route = createFileRoute("/api/tags")({
 				if (denied) return denied;
 
 				const tags = await prisma.tag.findMany({
-					orderBy: [{ groupNo: "asc" }, { id: "asc" }],
+					orderBy: [{ groupId: "asc" }, { id: "asc" }],
 				});
 
-				const groupNos = [
-					...new Set(tags.map((t) => t.groupNo).filter((n) => n !== null)),
+				const groupIds = [
+					...new Set(tags.map((t) => t.groupId).filter((n) => n !== null)),
 				];
 				const memberNos = [
 					...new Set(tags.map((t) => t.memberNo).filter((n) => n !== null)),
@@ -37,8 +40,8 @@ export const Route = createFileRoute("/api/tags")({
 
 				const [groups, members] = await Promise.all([
 					prisma.group.findMany({
-						where: { groupNo: { in: groupNos } },
-						select: { groupNo: true, name: true, lat: true, lng: true },
+						where: { groupId: { in: groupIds } },
+						select: { groupId: true, name: true, lat: true, lng: true },
 					}),
 					prisma.member.findMany({
 						where: { memberNo: { in: memberNos } },
@@ -80,7 +83,7 @@ export const Route = createFileRoute("/api/tags")({
 						{
 							error: "moved_field",
 							fields: moved,
-							hint: "Group name and coordinates now live on the group/member records. Send groupNo and/or memberNo instead.",
+							hint: "Group name and coordinates now live on the group/member records. Send groupId and/or memberNo instead.",
 						},
 						{ status: 400 },
 					);
@@ -121,10 +124,10 @@ export const Route = createFileRoute("/api/tags")({
 				// sent actually match anything — a 201 with resolved:false means the tag
 				// was stored but its group/member has not been imported yet.
 				const [group, member] = await Promise.all([
-					tag.groupNo
+					tag.groupId
 						? prisma.group.findUnique({
-								where: { groupNo: tag.groupNo },
-								select: { groupNo: true, name: true, lat: true, lng: true },
+								where: { groupId: tag.groupId },
+								select: { groupId: true, name: true, lat: true, lng: true },
 							})
 						: Promise.resolve(null),
 					tag.memberNo

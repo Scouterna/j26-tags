@@ -64,6 +64,7 @@ src/
     tag-input.ts         # Pure validators shared by the API and the forms
     resolve-tag.ts       # Tag + Group + Member → resolved name/coordinates
     csv.ts               # Pure CSV parsers for tags, groups and members
+    decode-csv.ts        # Byte-level encoding sniffing for uploads
     tag-dto.ts           # Machine-API response shape
     user-context.ts      # React context for the authenticated user
     use-app-bar-title.ts # Sets the shell app bar title via postMessage
@@ -141,7 +142,7 @@ it identifies a physical chip.
 
 ### Data model: references, not values
 
-A `Tag` stores only `groupNo` and `memberNo`. The group name and the coordinates
+A `Tag` stores only `groupId` and `memberNo`. The group name and the coordinates
 live in `Group`/`Member` and are combined at read time by `resolveTag()` /
 `resolveTags()` in `#/lib/resolve-tag`. Never denormalise them back onto Tag —
 one Group edit is supposed to fix every tag pointing at it.
@@ -160,6 +161,17 @@ one Group edit is supposed to fix every tag pointing at it.
   (`loadReferences()` in `#/server/tags`) rather than querying per tag.
 - Searching tags by group *name* has to resolve names to numbers first — the name
   is not on Tag any more.
+
+### CSV encoding
+
+Never read an uploaded file with `File.text()` — it assumes UTF-8 and silently
+turns å ä ö into U+FFFD for the Windows-1252 files desktop Excel writes. Use
+`decodeCsvBytes()` from `#/lib/decode-csv` on the `ArrayBuffer` instead: BOM →
+strict UTF-8 → Windows-1252 fallback.
+
+Anything written to `public/*.csv` must start with a UTF-8 BOM, or Excel opens it
+in the system codepage and mangles the Swedish characters. `example-files.test.ts`
+enforces this.
 
 ### Linking from MUI components
 

@@ -10,14 +10,14 @@
 
 export interface TagRecord {
 	id: string;
-	groupNo: string | null;
+	groupId: string | null;
 	memberNo: string | null;
 	updatedAt: Date;
 	updatedByName?: string | null;
 }
 
 export interface GroupRecord {
-	groupNo: string;
+	groupId: string;
 	name: string;
 	lat: number | null;
 	lng: number | null;
@@ -36,7 +36,7 @@ export type CoordinateSource = "group" | "member";
 
 export interface ResolvedTag {
 	tagId: string;
-	groupNo: string | null;
+	groupId: string | null;
 	memberNo: string | null;
 	/** Group name from the lookup table; null when unknown or not referenced. */
 	group: string | null;
@@ -61,7 +61,7 @@ export function resolveTag(
 	member: MemberRecord | null | undefined,
 ): ResolvedTag {
 	const unresolved: UnresolvedRef[] = [];
-	if (tag.groupNo && !group) unresolved.push("group");
+	if (tag.groupId && !group) unresolved.push("group");
 	if (tag.memberNo && !member) unresolved.push("member");
 
 	// Group site first; the member's own position is the fallback. A group with a
@@ -81,11 +81,11 @@ export function resolveTag(
 		coordinateSource = "member";
 	}
 
-	const hasAnyRef = tag.groupNo !== null || tag.memberNo !== null;
+	const hasAnyRef = tag.groupId !== null || tag.memberNo !== null;
 
 	return {
 		tagId: tag.id,
-		groupNo: tag.groupNo,
+		groupId: tag.groupId,
 		memberNo: tag.memberNo,
 		group: group?.name ?? null,
 		lat,
@@ -106,13 +106,13 @@ export function resolveTags(
 	groups: GroupRecord[],
 	members: MemberRecord[],
 ): ResolvedTag[] {
-	const groupsByNo = new Map(groups.map((g) => [g.groupNo, g]));
+	const groupsByNo = new Map(groups.map((g) => [g.groupId, g]));
 	const membersByNo = new Map(members.map((m) => [m.memberNo, m]));
 
 	return tags.map((tag) =>
 		resolveTag(
 			tag,
-			tag.groupNo ? groupsByNo.get(tag.groupNo) : null,
+			tag.groupId ? groupsByNo.get(tag.groupId) : null,
 			tag.memberNo ? membersByNo.get(tag.memberNo) : null,
 		),
 	);

@@ -12,8 +12,21 @@ import {
 	Typography,
 } from "@mui/material";
 import { type ReactNode, useState } from "react";
+import {
+	type CsvEncoding,
+	decodeCsvBytes,
+	hasReplacementCharacters,
+} from "#/lib/decode-csv";
 
 export type ImportMode = "create-only" | "upsert";
+
+const ENCODING_LABELS: Record<CsvEncoding, string> = {
+	"utf-8": "UTF-8",
+	"utf-8-bom": "UTF-8",
+	"utf-16le": "UTF-16",
+	"utf-16be": "UTF-16",
+	"windows-1252": "Windows-1252 (Excel-standard)",
+};
 
 export interface CsvImportPreview {
 	rows: unknown[];
@@ -55,6 +68,8 @@ export function CsvImportForm<P extends CsvImportPreview>({
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [done, setDone] = useState<string | null>(null);
+	const [encodingNote, setEncodingNote] = useState<string | null>(null);
+	const [mojibake, setMojibake] = useState(false);
 
 	/** Server errors for this flow are Swedish operator-facing messages. */
 	async function readServerError(err: unknown, fallback: string) {
@@ -68,6 +83,23 @@ export function CsvImportForm<P extends CsvImportPreview>({
 	function reset() {
 		setPreview(null);
 		setDone(null);
+	}
+
+	/**
+	 * Read the file's bytes and decode them ourselves. `File.text()` would assume
+	 * UTF-8 and silently corrupt å ä ö in the Windows-1252 files desktop Excel
+	 * produces.
+	 */
+	async function readFile(file: File) {
+		const { text, encoding } = decodeCsvBytes(await file.arrayBuffer());
+		setCsv(text);
+		reset();
+		setMojibake(hasReplacementCharacters(text));
+		setEncodingNote(
+			encoding === "utf-8" || encoding === "utf-8-bom"
+				? null
+				: `Filen lästes som ${ENCODING_LABELS[encoding]}. Kontrollera att å, ä och ö ser rätt ut nedan.`,
+		);
 	}
 
 	async function handlePreview() {
@@ -133,6 +165,10 @@ export function CsvImportForm<P extends CsvImportPreview>({
 				onChange={(e) => {
 					setCsv(e.target.value);
 					reset();
+					// Pasted text is already decoded by the browser, so only a file
+					// upload can carry an encoding surprise.
+					setEncodingNote(null);
+					setMojibake(hasReplacementCharacters(e.target.value));
 				}}
 				multiline
 				minRows={8}
@@ -154,11 +190,7 @@ export function CsvImportForm<P extends CsvImportPreview>({
 						hidden
 						onChange={(e) => {
 							const file = e.target.files?.[0];
-							if (!file) return;
-							void file.text().then((text) => {
-								setCsv(text);
-								reset();
-							});
+							if (file) void readFile(file);
 						}}
 					/>
 				</Button>
@@ -182,6 +214,19 @@ export function CsvImportForm<P extends CsvImportPreview>({
 					/>
 				</RadioGroup>
 			</Stack>
+
+			{encodingNote && <Alert severity="info">{encodingNote}</Alert>}
+
+			{/* U+FFFD means the characters were already lost before the file reached
+			    us — re-decoding cannot bring them back, so tell the operator how to
+			    re-export rather than importing mojibake. */}
+			{mojibake && (
+				<Alert severity="warning">
+					Filen innehåller tecken som redan förlorats (visas som �). Spara om
+					filen från Excel med <strong>CSV UTF-8 (kommaavgränsad)</strong> —
+					vanlig "CSV" förstör å, ä och ö.
+				</Alert>
+			)}
 
 			{error && <Alert severity="error">{error}</Alert>}
 			{done && <Alert severity="success">{done}</Alert>}

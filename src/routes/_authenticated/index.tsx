@@ -93,7 +93,7 @@ function LookupPage() {
 				{caps.canManage && (
 					<ButtonLink
 						to="/admin"
-						search={{ q: "", groupNo: "", page: 1 }}
+						search={{ q: "", groupId: "", page: 1 }}
 						variant="outlined"
 						startIcon={<SettingsIcon />}
 						sx={{ flexShrink: 0 }}
@@ -208,7 +208,7 @@ function TagResultCard({
 							Kår
 						</Typography>
 						<Typography variant="h6" component="p">
-							{tag.group ?? (tag.groupNo ? "Okänd kår" : "—")}
+							{tag.group ?? (tag.groupId ? "Okänd kår" : "—")}
 						</Typography>
 						<Stack
 							direction="row"
@@ -217,8 +217,8 @@ function TagResultCard({
 							flexWrap="wrap"
 							useFlexGap
 						>
-							{tag.groupNo && (
-								<Chip label={`Kårnr: ${tag.groupNo}`} size="small" />
+							{tag.groupId && (
+								<Chip label={`Kårnr: ${tag.groupId}`} size="small" />
 							)}
 							{tag.memberNo && (
 								<Chip label={`Medlemsnr: ${tag.memberNo}`} size="small" />

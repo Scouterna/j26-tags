@@ -113,7 +113,7 @@ function MemberListPage() {
 				<Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
 					<ButtonLink
 						to="/admin"
-						search={{ q: "", groupNo: "", page: 1 }}
+						search={{ q: "", groupId: "", page: 1 }}
 						variant="text"
 					>
 						Taggar

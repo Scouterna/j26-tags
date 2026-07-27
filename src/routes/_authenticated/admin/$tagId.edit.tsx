@@ -39,7 +39,7 @@ function EditTagPage() {
 	const navigate = useNavigate();
 
 	const [values, setValues] = useState<TagFormValues>({
-		groupNo: data?.tag.groupNo ?? "",
+		groupId: data?.tag.groupId ?? "",
 		memberNo: data?.tag.memberNo ?? "",
 	});
 	const [submitting, setSubmitting] = useState(false);
@@ -49,7 +49,7 @@ function EditTagPage() {
 	const { tag, groups } = data;
 
 	const backToList = () =>
-		navigate({ to: "/admin", search: { q: "", groupNo: "", page: 1 } });
+		navigate({ to: "/admin", search: { q: "", groupId: "", page: 1 } });
 
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();

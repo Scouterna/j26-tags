@@ -25,7 +25,7 @@ import { Route as AuthenticatedAdminGroupsNewRouteImport } from './routes/_authe
 import { Route as AuthenticatedAdminMembersIndexRouteImport } from './routes/_authenticated/admin/members/index'
 import { Route as AuthenticatedAdminMembersImportRouteImport } from './routes/_authenticated/admin/members/import'
 import { Route as AuthenticatedAdminMembersNewRouteImport } from './routes/_authenticated/admin/members/new'
-import { Route as AuthenticatedAdminGroupsGroupNoEditRouteImport } from './routes/_authenticated/admin/groups/$groupNo.edit'
+import { Route as AuthenticatedAdminGroupsGroupIdEditRouteImport } from './routes/_authenticated/admin/groups/$groupId.edit'
 import { Route as AuthenticatedAdminMembersMemberNoEditRouteImport } from './routes/_authenticated/admin/members/$memberNo.edit'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
@@ -115,10 +115,10 @@ const AuthenticatedAdminMembersNewRoute =
     path: '/admin/members/new',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedAdminGroupsGroupNoEditRoute =
-  AuthenticatedAdminGroupsGroupNoEditRouteImport.update({
-    id: '/admin/groups/$groupNo/edit',
-    path: '/admin/groups/$groupNo/edit',
+const AuthenticatedAdminGroupsGroupIdEditRoute =
+  AuthenticatedAdminGroupsGroupIdEditRouteImport.update({
+    id: '/admin/groups/$groupId/edit',
+    path: '/admin/groups/$groupId/edit',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedAdminMembersMemberNoEditRoute =
@@ -144,7 +144,7 @@ export interface FileRoutesByFullPath {
   '/admin/members/new': typeof AuthenticatedAdminMembersNewRoute
   '/admin/groups/': typeof AuthenticatedAdminGroupsIndexRoute
   '/admin/members/': typeof AuthenticatedAdminMembersIndexRoute
-  '/admin/groups/$groupNo/edit': typeof AuthenticatedAdminGroupsGroupNoEditRoute
+  '/admin/groups/$groupId/edit': typeof AuthenticatedAdminGroupsGroupIdEditRoute
   '/admin/members/$memberNo/edit': typeof AuthenticatedAdminMembersMemberNoEditRoute
 }
 export interface FileRoutesByTo {
@@ -163,7 +163,7 @@ export interface FileRoutesByTo {
   '/admin/members/new': typeof AuthenticatedAdminMembersNewRoute
   '/admin/groups': typeof AuthenticatedAdminGroupsIndexRoute
   '/admin/members': typeof AuthenticatedAdminMembersIndexRoute
-  '/admin/groups/$groupNo/edit': typeof AuthenticatedAdminGroupsGroupNoEditRoute
+  '/admin/groups/$groupId/edit': typeof AuthenticatedAdminGroupsGroupIdEditRoute
   '/admin/members/$memberNo/edit': typeof AuthenticatedAdminMembersMemberNoEditRoute
 }
 export interface FileRoutesById {
@@ -184,7 +184,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/members/new': typeof AuthenticatedAdminMembersNewRoute
   '/_authenticated/admin/groups/': typeof AuthenticatedAdminGroupsIndexRoute
   '/_authenticated/admin/members/': typeof AuthenticatedAdminMembersIndexRoute
-  '/_authenticated/admin/groups/$groupNo/edit': typeof AuthenticatedAdminGroupsGroupNoEditRoute
+  '/_authenticated/admin/groups/$groupId/edit': typeof AuthenticatedAdminGroupsGroupIdEditRoute
   '/_authenticated/admin/members/$memberNo/edit': typeof AuthenticatedAdminMembersMemberNoEditRoute
 }
 export interface FileRouteTypes {
@@ -205,7 +205,7 @@ export interface FileRouteTypes {
     | '/admin/members/new'
     | '/admin/groups/'
     | '/admin/members/'
-    | '/admin/groups/$groupNo/edit'
+    | '/admin/groups/$groupId/edit'
     | '/admin/members/$memberNo/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -224,7 +224,7 @@ export interface FileRouteTypes {
     | '/admin/members/new'
     | '/admin/groups'
     | '/admin/members'
-    | '/admin/groups/$groupNo/edit'
+    | '/admin/groups/$groupId/edit'
     | '/admin/members/$memberNo/edit'
   id:
     | '__root__'
@@ -244,7 +244,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/members/new'
     | '/_authenticated/admin/groups/'
     | '/_authenticated/admin/members/'
-    | '/_authenticated/admin/groups/$groupNo/edit'
+    | '/_authenticated/admin/groups/$groupId/edit'
     | '/_authenticated/admin/members/$memberNo/edit'
   fileRoutesById: FileRoutesById
 }
@@ -369,11 +369,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminMembersNewRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/admin/groups/$groupNo/edit': {
-      id: '/_authenticated/admin/groups/$groupNo/edit'
-      path: '/admin/groups/$groupNo/edit'
-      fullPath: '/admin/groups/$groupNo/edit'
-      preLoaderRoute: typeof AuthenticatedAdminGroupsGroupNoEditRouteImport
+    '/_authenticated/admin/groups/$groupId/edit': {
+      id: '/_authenticated/admin/groups/$groupId/edit'
+      path: '/admin/groups/$groupId/edit'
+      fullPath: '/admin/groups/$groupId/edit'
+      preLoaderRoute: typeof AuthenticatedAdminGroupsGroupIdEditRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/admin/members/$memberNo/edit': {
@@ -398,7 +398,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedAdminMembersNewRoute: typeof AuthenticatedAdminMembersNewRoute
   AuthenticatedAdminGroupsIndexRoute: typeof AuthenticatedAdminGroupsIndexRoute
   AuthenticatedAdminMembersIndexRoute: typeof AuthenticatedAdminMembersIndexRoute
-  AuthenticatedAdminGroupsGroupNoEditRoute: typeof AuthenticatedAdminGroupsGroupNoEditRoute
+  AuthenticatedAdminGroupsGroupIdEditRoute: typeof AuthenticatedAdminGroupsGroupIdEditRoute
   AuthenticatedAdminMembersMemberNoEditRoute: typeof AuthenticatedAdminMembersMemberNoEditRoute
 }
 
@@ -414,8 +414,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminMembersNewRoute: AuthenticatedAdminMembersNewRoute,
   AuthenticatedAdminGroupsIndexRoute: AuthenticatedAdminGroupsIndexRoute,
   AuthenticatedAdminMembersIndexRoute: AuthenticatedAdminMembersIndexRoute,
-  AuthenticatedAdminGroupsGroupNoEditRoute:
-    AuthenticatedAdminGroupsGroupNoEditRoute,
+  AuthenticatedAdminGroupsGroupIdEditRoute:
+    AuthenticatedAdminGroupsGroupIdEditRoute,
   AuthenticatedAdminMembersMemberNoEditRoute:
     AuthenticatedAdminMembersMemberNoEditRoute,
 }

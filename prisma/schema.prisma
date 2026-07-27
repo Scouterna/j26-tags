@@ -15,9 +15,9 @@ model Tag {
   /// lookup key used by the machine API. See src/lib/tag-id.ts.
   id String @id
 
-  /// Scout group (kår) number. Soft reference to Group.groupNo — deliberately not
+  /// Scout group (kår) number. Soft reference to Group.groupId — deliberately not
   /// a foreign key, so a tag can be registered before the group import lands.
-  groupNo String?
+  groupId String?
 
   /// Member (medlems) number. Soft reference to Member.memberNo, same reasoning.
   memberNo String?
@@ -30,14 +30,14 @@ model Tag {
   updatedBy     String?
   updatedByName String?
 
-  @@index([groupNo])
+  @@index([groupId])
   @@index([memberNo])
 }
 
 /// Scout group (kår) lookup: number to name and camp site.
 model Group {
-  /// Group number as used by Scoutnet. Referenced by Tag.groupNo.
-  groupNo String @id
+  /// Group number as used by Scoutnet. Referenced by Tag.groupId.
+  groupId String @id
 
   name String
 

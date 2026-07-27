@@ -23,7 +23,7 @@ function NewGroupPage() {
 	const { canManage } = Route.useRouteContext();
 	const navigate = useNavigate();
 
-	const [groupNo, setGroupNo] = useState("");
+	const [groupId, setGroupId] = useState("");
 	const [name, setName] = useState("");
 	const [coords, setCoords] = useState<CoordinateValues>(emptyCoordinates);
 	const [submitting, setSubmitting] = useState(false);
@@ -37,7 +37,7 @@ function NewGroupPage() {
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
 
-		if (groupNo.trim() === "") {
+		if (groupId.trim() === "") {
 			setError("Kårnummer måste anges.");
 			return;
 		}
@@ -56,7 +56,7 @@ function NewGroupPage() {
 		try {
 			await createGroup({
 				data: {
-					groupNo: groupNo.trim(),
+					groupId: groupId.trim(),
 					name: name.trim(),
 					...coordinatesToInput(coords),
 				},
@@ -65,7 +65,7 @@ function NewGroupPage() {
 		} catch (err) {
 			setError(
 				err instanceof Response && err.status === 409
-					? `Kåren ${groupNo.trim()} finns redan.`
+					? `Kåren ${groupId.trim()} finns redan.`
 					: "Kunde inte spara kåren. Försök igen.",
 			);
 			setSubmitting(false);
@@ -81,8 +81,8 @@ function NewGroupPage() {
 				<Stack spacing={3} mt={2}>
 					<TextField
 						label="Kårnummer"
-						value={groupNo}
-						onChange={(e) => setGroupNo(e.target.value)}
+						value={groupId}
+						onChange={(e) => setGroupId(e.target.value)}
 						required
 						fullWidth
 						autoFocus

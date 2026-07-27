@@ -82,7 +82,7 @@ export const listGroups = createServerFn({ method: "GET" })
 			const where = query
 				? {
 						OR: [
-							{ groupNo: { contains: query, mode: "insensitive" as const } },
+							{ groupId: { contains: query, mode: "insensitive" as const } },
 							{ name: { contains: query, mode: "insensitive" as const } },
 						],
 					}
@@ -98,24 +98,24 @@ export const listGroups = createServerFn({ method: "GET" })
 	);
 
 export const getGroup = createServerFn({ method: "GET" })
-	.inputValidator((input: { groupNo: string }) => input)
+	.inputValidator((input: { groupId: string }) => input)
 	.handler(({ data }) =>
 		withLogging("getGroup", async () => {
 			await requireLookup();
-			const groupNo = parseReferenceNo(data.groupNo);
-			if (!groupNo) badRequest("Ogiltigt kårnummer.");
+			const groupId = parseReferenceNo(data.groupId);
+			if (!groupId) badRequest("Ogiltigt kårnummer.");
 
-			const group = await prisma.group.findUnique({ where: { groupNo } });
+			const group = await prisma.group.findUnique({ where: { groupId } });
 			if (!group) throw new Response("Not Found", { status: 404 });
 
 			// How many tags point here — useful before editing or deleting.
-			const tagCount = await prisma.tag.count({ where: { groupNo } });
+			const tagCount = await prisma.tag.count({ where: { groupId } });
 			return { group, tagCount };
 		}),
 	);
 
 export interface GroupInput {
-	groupNo: string;
+	groupId: string;
 	name: string;
 	lat?: number | string | null;
 	lng?: number | string | null;
@@ -127,19 +127,19 @@ export const createGroup = createServerFn({ method: "POST" })
 		withLogging("createGroup", async () => {
 			const user = await requireManage();
 
-			const groupNo = parseReferenceNo(data.groupNo);
-			if (!groupNo) badRequest("Ogiltigt kårnummer.");
+			const groupId = parseReferenceNo(data.groupId);
+			if (!groupId) badRequest("Ogiltigt kårnummer.");
 
 			const fields = parseGroupFields(data);
 			if (!fields.ok) badRequest(fields.message);
 
-			const existing = await prisma.group.findUnique({ where: { groupNo } });
+			const existing = await prisma.group.findUnique({ where: { groupId } });
 			if (existing) {
-				throw new Response(`Kåren ${groupNo} finns redan.`, { status: 409 });
+				throw new Response(`Kåren ${groupId} finns redan.`, { status: 409 });
 			}
 
 			return prisma.group.create({
-				data: { groupNo, ...fields.value, ...editorStamp(user) },
+				data: { groupId, ...fields.value, ...editorStamp(user) },
 			});
 		}),
 	);
@@ -151,39 +151,39 @@ export const updateGroup = createServerFn({ method: "POST" })
 			const user = await requireManage();
 
 			// The number is the identity tags point at, so it is not editable.
-			const groupNo = parseReferenceNo(data.groupNo);
-			if (!groupNo) badRequest("Ogiltigt kårnummer.");
+			const groupId = parseReferenceNo(data.groupId);
+			if (!groupId) badRequest("Ogiltigt kårnummer.");
 
 			const fields = parseGroupFields(data);
 			if (!fields.ok) badRequest(fields.message);
 
-			const existing = await prisma.group.findUnique({ where: { groupNo } });
+			const existing = await prisma.group.findUnique({ where: { groupId } });
 			if (!existing) throw new Response("Not Found", { status: 404 });
 
 			return prisma.group.update({
-				where: { groupNo },
+				where: { groupId },
 				data: { ...fields.value, ...editorStamp(user) },
 			});
 		}),
 	);
 
 export const deleteGroup = createServerFn({ method: "POST" })
-	.inputValidator((input: { groupNo: string }) => input)
+	.inputValidator((input: { groupId: string }) => input)
 	.handler(({ data }) =>
 		withLogging("deleteGroup", async () => {
 			await requireManage();
 
-			const groupNo = parseReferenceNo(data.groupNo);
-			if (!groupNo) badRequest("Ogiltigt kårnummer.");
+			const groupId = parseReferenceNo(data.groupId);
+			if (!groupId) badRequest("Ogiltigt kårnummer.");
 
-			const existing = await prisma.group.findUnique({ where: { groupNo } });
+			const existing = await prisma.group.findUnique({ where: { groupId } });
 			if (!existing) throw new Response("Not Found", { status: 404 });
 
 			// No cascade: tags keep the number and become unresolved. Report how many
 			// so the caller can warn.
-			const orphaned = await prisma.tag.count({ where: { groupNo } });
-			await prisma.group.delete({ where: { groupNo } });
-			return { groupNo, orphaned };
+			const orphaned = await prisma.tag.count({ where: { groupId } });
+			await prisma.group.delete({ where: { groupId } });
+			return { groupId, orphaned };
 		}),
 	);
 
@@ -308,7 +308,7 @@ export type LookupImportMode = "create-only" | "upsert";
 
 export interface LookupImportPreviewRow {
 	rowNumber: number;
-	/** groupNo or memberNo, depending on the kind. */
+	/** groupId or memberNo, depending on the kind. */
 	key: string;
 	/** Group name; always null for members. */
 	name: string | null;
@@ -362,19 +362,19 @@ async function buildGroupPreview(
 	}
 
 	const existing = await prisma.group.findMany({
-		where: { groupNo: { in: parsed.rows.map((r) => r.groupNo) } },
-		select: { groupNo: true },
+		where: { groupId: { in: parsed.rows.map((r) => r.groupId) } },
+		select: { groupId: true },
 	});
-	const existingNos = new Set(existing.map((g) => g.groupNo));
+	const existingNos = new Set(existing.map((g) => g.groupId));
 
 	return summarise(
 		parsed.rows.map((row) => ({
 			rowNumber: row.rowNumber,
-			key: row.groupNo,
+			key: row.groupId,
 			name: row.name,
 			lat: row.lat,
 			lng: row.lng,
-			status: statusFor(existingNos.has(row.groupNo), mode),
+			status: statusFor(existingNos.has(row.groupId), mode),
 		})),
 		parsed.errors,
 	);
@@ -460,7 +460,7 @@ export const commitGroupImport = createServerFn({ method: "POST" })
 				...toCreate.map((row) =>
 					prisma.group.create({
 						data: {
-							groupNo: row.key,
+							groupId: row.key,
 							name: row.name ?? "",
 							lat: row.lat,
 							lng: row.lng,
@@ -470,7 +470,7 @@ export const commitGroupImport = createServerFn({ method: "POST" })
 				),
 				...toUpdate.map((row) =>
 					prisma.group.update({
-						where: { groupNo: row.key },
+						where: { groupId: row.key },
 						data: {
 							name: row.name ?? "",
 							lat: row.lat,

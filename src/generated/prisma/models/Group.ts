@@ -37,7 +37,7 @@ export type GroupSumAggregateOutputType = {
 }
 
 export type GroupMinAggregateOutputType = {
-  groupNo: string | null
+  groupId: string | null
   name: string | null
   lat: number | null
   lng: number | null
@@ -48,7 +48,7 @@ export type GroupMinAggregateOutputType = {
 }
 
 export type GroupMaxAggregateOutputType = {
-  groupNo: string | null
+  groupId: string | null
   name: string | null
   lat: number | null
   lng: number | null
@@ -59,7 +59,7 @@ export type GroupMaxAggregateOutputType = {
 }
 
 export type GroupCountAggregateOutputType = {
-  groupNo: number
+  groupId: number
   name: number
   lat: number
   lng: number
@@ -82,7 +82,7 @@ export type GroupSumAggregateInputType = {
 }
 
 export type GroupMinAggregateInputType = {
-  groupNo?: true
+  groupId?: true
   name?: true
   lat?: true
   lng?: true
@@ -93,7 +93,7 @@ export type GroupMinAggregateInputType = {
 }
 
 export type GroupMaxAggregateInputType = {
-  groupNo?: true
+  groupId?: true
   name?: true
   lat?: true
   lng?: true
@@ -104,7 +104,7 @@ export type GroupMaxAggregateInputType = {
 }
 
 export type GroupCountAggregateInputType = {
-  groupNo?: true
+  groupId?: true
   name?: true
   lat?: true
   lng?: true
@@ -202,7 +202,7 @@ export type GroupGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
 }
 
 export type GroupGroupByOutputType = {
-  groupNo: string
+  groupId: string
   name: string
   lat: number | null
   lng: number | null
@@ -236,7 +236,7 @@ export type GroupWhereInput = {
   AND?: Prisma.GroupWhereInput | Prisma.GroupWhereInput[]
   OR?: Prisma.GroupWhereInput[]
   NOT?: Prisma.GroupWhereInput | Prisma.GroupWhereInput[]
-  groupNo?: Prisma.StringFilter<"Group"> | string
+  groupId?: Prisma.StringFilter<"Group"> | string
   name?: Prisma.StringFilter<"Group"> | string
   lat?: Prisma.FloatNullableFilter<"Group"> | number | null
   lng?: Prisma.FloatNullableFilter<"Group"> | number | null
@@ -247,7 +247,7 @@ export type GroupWhereInput = {
 }
 
 export type GroupOrderByWithRelationInput = {
-  groupNo?: Prisma.SortOrder
+  groupId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   lat?: Prisma.SortOrderInput | Prisma.SortOrder
   lng?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -258,7 +258,7 @@ export type GroupOrderByWithRelationInput = {
 }
 
 export type GroupWhereUniqueInput = Prisma.AtLeast<{
-  groupNo?: string
+  groupId?: string
   AND?: Prisma.GroupWhereInput | Prisma.GroupWhereInput[]
   OR?: Prisma.GroupWhereInput[]
   NOT?: Prisma.GroupWhereInput | Prisma.GroupWhereInput[]
@@ -269,10 +269,10 @@ export type GroupWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"Group"> | Date | string
   updatedBy?: Prisma.StringNullableFilter<"Group"> | string | null
   updatedByName?: Prisma.StringNullableFilter<"Group"> | string | null
-}, "groupNo">
+}, "groupId">
 
 export type GroupOrderByWithAggregationInput = {
-  groupNo?: Prisma.SortOrder
+  groupId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   lat?: Prisma.SortOrderInput | Prisma.SortOrder
   lng?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -291,7 +291,7 @@ export type GroupScalarWhereWithAggregatesInput = {
   AND?: Prisma.GroupScalarWhereWithAggregatesInput | Prisma.GroupScalarWhereWithAggregatesInput[]
   OR?: Prisma.GroupScalarWhereWithAggregatesInput[]
   NOT?: Prisma.GroupScalarWhereWithAggregatesInput | Prisma.GroupScalarWhereWithAggregatesInput[]
-  groupNo?: Prisma.StringWithAggregatesFilter<"Group"> | string
+  groupId?: Prisma.StringWithAggregatesFilter<"Group"> | string
   name?: Prisma.StringWithAggregatesFilter<"Group"> | string
   lat?: Prisma.FloatNullableWithAggregatesFilter<"Group"> | number | null
   lng?: Prisma.FloatNullableWithAggregatesFilter<"Group"> | number | null
@@ -302,7 +302,7 @@ export type GroupScalarWhereWithAggregatesInput = {
 }
 
 export type GroupCreateInput = {
-  groupNo: string
+  groupId: string
   name: string
   lat?: number | null
   lng?: number | null
@@ -313,7 +313,7 @@ export type GroupCreateInput = {
 }
 
 export type GroupUncheckedCreateInput = {
-  groupNo: string
+  groupId: string
   name: string
   lat?: number | null
   lng?: number | null
@@ -324,7 +324,7 @@ export type GroupUncheckedCreateInput = {
 }
 
 export type GroupUpdateInput = {
-  groupNo?: Prisma.StringFieldUpdateOperationsInput | string
+  groupId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   lat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   lng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -335,7 +335,7 @@ export type GroupUpdateInput = {
 }
 
 export type GroupUncheckedUpdateInput = {
-  groupNo?: Prisma.StringFieldUpdateOperationsInput | string
+  groupId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   lat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   lng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -346,7 +346,7 @@ export type GroupUncheckedUpdateInput = {
 }
 
 export type GroupCreateManyInput = {
-  groupNo: string
+  groupId: string
   name: string
   lat?: number | null
   lng?: number | null
@@ -357,7 +357,7 @@ export type GroupCreateManyInput = {
 }
 
 export type GroupUpdateManyMutationInput = {
-  groupNo?: Prisma.StringFieldUpdateOperationsInput | string
+  groupId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   lat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   lng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -368,7 +368,7 @@ export type GroupUpdateManyMutationInput = {
 }
 
 export type GroupUncheckedUpdateManyInput = {
-  groupNo?: Prisma.StringFieldUpdateOperationsInput | string
+  groupId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   lat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   lng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -379,7 +379,7 @@ export type GroupUncheckedUpdateManyInput = {
 }
 
 export type GroupCountOrderByAggregateInput = {
-  groupNo?: Prisma.SortOrder
+  groupId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   lat?: Prisma.SortOrder
   lng?: Prisma.SortOrder
@@ -395,7 +395,7 @@ export type GroupAvgOrderByAggregateInput = {
 }
 
 export type GroupMaxOrderByAggregateInput = {
-  groupNo?: Prisma.SortOrder
+  groupId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   lat?: Prisma.SortOrder
   lng?: Prisma.SortOrder
@@ -406,7 +406,7 @@ export type GroupMaxOrderByAggregateInput = {
 }
 
 export type GroupMinOrderByAggregateInput = {
-  groupNo?: Prisma.SortOrder
+  groupId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   lat?: Prisma.SortOrder
   lng?: Prisma.SortOrder
@@ -432,7 +432,7 @@ export type NullableFloatFieldUpdateOperationsInput = {
 
 
 export type GroupSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
-  groupNo?: boolean
+  groupId?: boolean
   name?: boolean
   lat?: boolean
   lng?: boolean
@@ -443,7 +443,7 @@ export type GroupSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
 }, ExtArgs["result"]["group"]>
 
 export type GroupSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
-  groupNo?: boolean
+  groupId?: boolean
   name?: boolean
   lat?: boolean
   lng?: boolean
@@ -454,7 +454,7 @@ export type GroupSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
 }, ExtArgs["result"]["group"]>
 
 export type GroupSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
-  groupNo?: boolean
+  groupId?: boolean
   name?: boolean
   lat?: boolean
   lng?: boolean
@@ -465,7 +465,7 @@ export type GroupSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
 }, ExtArgs["result"]["group"]>
 
 export type GroupSelectScalar = {
-  groupNo?: boolean
+  groupId?: boolean
   name?: boolean
   lat?: boolean
   lng?: boolean
@@ -475,16 +475,16 @@ export type GroupSelectScalar = {
   updatedByName?: boolean
 }
 
-export type GroupOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"groupNo" | "name" | "lat" | "lng" | "createdAt" | "updatedAt" | "updatedBy" | "updatedByName", ExtArgs["result"]["group"]>
+export type GroupOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"groupId" | "name" | "lat" | "lng" | "createdAt" | "updatedAt" | "updatedBy" | "updatedByName", ExtArgs["result"]["group"]>
 
 export type $GroupPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Group"
   objects: {}
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     /**
-     * Group number as used by Scoutnet. Referenced by Tag.groupNo.
+     * Group number as used by Scoutnet. Referenced by Tag.groupId.
      */
-    groupNo: string
+    groupId: string
     name: string
     lat: number | null
     lng: number | null
@@ -575,8 +575,8 @@ export interface GroupDelegate<ExtArgs extends runtime.Types.Extensions.Internal
    * // Get first 10 Groups
    * const groups = await prisma.group.findMany({ take: 10 })
    * 
-   * // Only select the `groupNo`
-   * const groupWithGroupNoOnly = await prisma.group.findMany({ select: { groupNo: true } })
+   * // Only select the `groupId`
+   * const groupWithGroupIdOnly = await prisma.group.findMany({ select: { groupId: true } })
    * 
    */
   findMany<T extends GroupFindManyArgs>(args?: Prisma.SelectSubset<T, GroupFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GroupPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
@@ -620,9 +620,9 @@ export interface GroupDelegate<ExtArgs extends runtime.Types.Extensions.Internal
    *   ]
    * })
    * 
-   * // Create many Groups and only return the `groupNo`
-   * const groupWithGroupNoOnly = await prisma.group.createManyAndReturn({
-   *   select: { groupNo: true },
+   * // Create many Groups and only return the `groupId`
+   * const groupWithGroupIdOnly = await prisma.group.createManyAndReturn({
+   *   select: { groupId: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -711,9 +711,9 @@ export interface GroupDelegate<ExtArgs extends runtime.Types.Extensions.Internal
    *   ]
    * })
    * 
-   * // Update zero or more Groups and only return the `groupNo`
-   * const groupWithGroupNoOnly = await prisma.group.updateManyAndReturn({
-   *   select: { groupNo: true },
+   * // Update zero or more Groups and only return the `groupId`
+   * const groupWithGroupIdOnly = await prisma.group.updateManyAndReturn({
+   *   select: { groupId: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -915,7 +915,7 @@ export interface Prisma__GroupClient<T, Null = never, ExtArgs extends runtime.Ty
  * Fields of the Group model
  */
 export interface GroupFieldRefs {
-  readonly groupNo: Prisma.FieldRef<"Group", 'String'>
+  readonly groupId: Prisma.FieldRef<"Group", 'String'>
   readonly name: Prisma.FieldRef<"Group", 'String'>
   readonly lat: Prisma.FieldRef<"Group", 'Float'>
   readonly lng: Prisma.FieldRef<"Group", 'Float'>

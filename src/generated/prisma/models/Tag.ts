@@ -28,7 +28,7 @@ export type AggregateTag = {
 
 export type TagMinAggregateOutputType = {
   id: string | null
-  groupNo: string | null
+  groupId: string | null
   memberNo: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -38,7 +38,7 @@ export type TagMinAggregateOutputType = {
 
 export type TagMaxAggregateOutputType = {
   id: string | null
-  groupNo: string | null
+  groupId: string | null
   memberNo: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -48,7 +48,7 @@ export type TagMaxAggregateOutputType = {
 
 export type TagCountAggregateOutputType = {
   id: number
-  groupNo: number
+  groupId: number
   memberNo: number
   createdAt: number
   updatedAt: number
@@ -60,7 +60,7 @@ export type TagCountAggregateOutputType = {
 
 export type TagMinAggregateInputType = {
   id?: true
-  groupNo?: true
+  groupId?: true
   memberNo?: true
   createdAt?: true
   updatedAt?: true
@@ -70,7 +70,7 @@ export type TagMinAggregateInputType = {
 
 export type TagMaxAggregateInputType = {
   id?: true
-  groupNo?: true
+  groupId?: true
   memberNo?: true
   createdAt?: true
   updatedAt?: true
@@ -80,7 +80,7 @@ export type TagMaxAggregateInputType = {
 
 export type TagCountAggregateInputType = {
   id?: true
-  groupNo?: true
+  groupId?: true
   memberNo?: true
   createdAt?: true
   updatedAt?: true
@@ -163,7 +163,7 @@ export type TagGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs
 
 export type TagGroupByOutputType = {
   id: string
-  groupNo: string | null
+  groupId: string | null
   memberNo: string | null
   createdAt: Date
   updatedAt: Date
@@ -194,7 +194,7 @@ export type TagWhereInput = {
   OR?: Prisma.TagWhereInput[]
   NOT?: Prisma.TagWhereInput | Prisma.TagWhereInput[]
   id?: Prisma.StringFilter<"Tag"> | string
-  groupNo?: Prisma.StringNullableFilter<"Tag"> | string | null
+  groupId?: Prisma.StringNullableFilter<"Tag"> | string | null
   memberNo?: Prisma.StringNullableFilter<"Tag"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Tag"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Tag"> | Date | string
@@ -204,7 +204,7 @@ export type TagWhereInput = {
 
 export type TagOrderByWithRelationInput = {
   id?: Prisma.SortOrder
-  groupNo?: Prisma.SortOrderInput | Prisma.SortOrder
+  groupId?: Prisma.SortOrderInput | Prisma.SortOrder
   memberNo?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -217,7 +217,7 @@ export type TagWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.TagWhereInput | Prisma.TagWhereInput[]
   OR?: Prisma.TagWhereInput[]
   NOT?: Prisma.TagWhereInput | Prisma.TagWhereInput[]
-  groupNo?: Prisma.StringNullableFilter<"Tag"> | string | null
+  groupId?: Prisma.StringNullableFilter<"Tag"> | string | null
   memberNo?: Prisma.StringNullableFilter<"Tag"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Tag"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Tag"> | Date | string
@@ -227,7 +227,7 @@ export type TagWhereUniqueInput = Prisma.AtLeast<{
 
 export type TagOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
-  groupNo?: Prisma.SortOrderInput | Prisma.SortOrder
+  groupId?: Prisma.SortOrderInput | Prisma.SortOrder
   memberNo?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -243,7 +243,7 @@ export type TagScalarWhereWithAggregatesInput = {
   OR?: Prisma.TagScalarWhereWithAggregatesInput[]
   NOT?: Prisma.TagScalarWhereWithAggregatesInput | Prisma.TagScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"Tag"> | string
-  groupNo?: Prisma.StringNullableWithAggregatesFilter<"Tag"> | string | null
+  groupId?: Prisma.StringNullableWithAggregatesFilter<"Tag"> | string | null
   memberNo?: Prisma.StringNullableWithAggregatesFilter<"Tag"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Tag"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Tag"> | Date | string
@@ -253,7 +253,7 @@ export type TagScalarWhereWithAggregatesInput = {
 
 export type TagCreateInput = {
   id: string
-  groupNo?: string | null
+  groupId?: string | null
   memberNo?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -263,7 +263,7 @@ export type TagCreateInput = {
 
 export type TagUncheckedCreateInput = {
   id: string
-  groupNo?: string | null
+  groupId?: string | null
   memberNo?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -273,7 +273,7 @@ export type TagUncheckedCreateInput = {
 
 export type TagUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  groupNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  groupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   memberNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -283,7 +283,7 @@ export type TagUpdateInput = {
 
 export type TagUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  groupNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  groupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   memberNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -293,7 +293,7 @@ export type TagUncheckedUpdateInput = {
 
 export type TagCreateManyInput = {
   id: string
-  groupNo?: string | null
+  groupId?: string | null
   memberNo?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -303,7 +303,7 @@ export type TagCreateManyInput = {
 
 export type TagUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  groupNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  groupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   memberNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -313,7 +313,7 @@ export type TagUpdateManyMutationInput = {
 
 export type TagUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  groupNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  groupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   memberNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -323,7 +323,7 @@ export type TagUncheckedUpdateManyInput = {
 
 export type TagCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  groupNo?: Prisma.SortOrder
+  groupId?: Prisma.SortOrder
   memberNo?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -333,7 +333,7 @@ export type TagCountOrderByAggregateInput = {
 
 export type TagMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  groupNo?: Prisma.SortOrder
+  groupId?: Prisma.SortOrder
   memberNo?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -343,7 +343,7 @@ export type TagMaxOrderByAggregateInput = {
 
 export type TagMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  groupNo?: Prisma.SortOrder
+  groupId?: Prisma.SortOrder
   memberNo?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -367,7 +367,7 @@ export type DateTimeFieldUpdateOperationsInput = {
 
 export type TagSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  groupNo?: boolean
+  groupId?: boolean
   memberNo?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -377,7 +377,7 @@ export type TagSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
 
 export type TagSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  groupNo?: boolean
+  groupId?: boolean
   memberNo?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -387,7 +387,7 @@ export type TagSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extension
 
 export type TagSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  groupNo?: boolean
+  groupId?: boolean
   memberNo?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -397,7 +397,7 @@ export type TagSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extension
 
 export type TagSelectScalar = {
   id?: boolean
-  groupNo?: boolean
+  groupId?: boolean
   memberNo?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -405,7 +405,7 @@ export type TagSelectScalar = {
   updatedByName?: boolean
 }
 
-export type TagOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "groupNo" | "memberNo" | "createdAt" | "updatedAt" | "updatedBy" | "updatedByName", ExtArgs["result"]["tag"]>
+export type TagOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "groupId" | "memberNo" | "createdAt" | "updatedAt" | "updatedBy" | "updatedByName", ExtArgs["result"]["tag"]>
 
 export type $TagPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Tag"
@@ -417,10 +417,10 @@ export type $TagPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
      */
     id: string
     /**
-     * Scout group (kår) number. Soft reference to Group.groupNo — deliberately not
+     * Scout group (kår) number. Soft reference to Group.groupId — deliberately not
      * a foreign key, so a tag can be registered before the group import lands.
      */
-    groupNo: string | null
+    groupId: string | null
     /**
      * Member (medlems) number. Soft reference to Member.memberNo, same reasoning.
      */
@@ -857,7 +857,7 @@ export interface Prisma__TagClient<T, Null = never, ExtArgs extends runtime.Type
  */
 export interface TagFieldRefs {
   readonly id: Prisma.FieldRef<"Tag", 'String'>
-  readonly groupNo: Prisma.FieldRef<"Tag", 'String'>
+  readonly groupId: Prisma.FieldRef<"Tag", 'String'>
   readonly memberNo: Prisma.FieldRef<"Tag", 'String'>
   readonly createdAt: Prisma.FieldRef<"Tag", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Tag", 'DateTime'>

@@ -38,14 +38,14 @@ const PAGE_SIZE = 50;
 
 interface AdminSearch {
 	q: string;
-	groupNo: string;
+	groupId: string;
 	page: number;
 }
 
 export const Route = createFileRoute("/_authenticated/admin/")({
 	validateSearch: (search: Record<string, unknown>): AdminSearch => ({
 		q: typeof search.q === "string" ? search.q : "",
-		groupNo: typeof search.groupNo === "string" ? search.groupNo : "",
+		groupId: typeof search.groupId === "string" ? search.groupId : "",
 		page: Math.max(1, Number(search.page) || 1),
 	}),
 	beforeLoad: ({ context }) => manageGuard(context.user),
@@ -57,7 +57,7 @@ export const Route = createFileRoute("/_authenticated/admin/")({
 			listTags({
 				data: {
 					query: deps.q || undefined,
-					groupNo: deps.groupNo || undefined,
+					groupId: deps.groupId || undefined,
 					page: deps.page,
 					pageSize: PAGE_SIZE,
 				},
@@ -171,18 +171,18 @@ function AdminListPage() {
 				<TextField
 					select
 					label="Kår"
-					value={search.groupNo}
+					value={search.groupId}
 					onChange={(e) =>
 						void navigate({
-							search: { ...search, groupNo: e.target.value, page: 1 },
+							search: { ...search, groupId: e.target.value, page: 1 },
 						})
 					}
 					sx={{ minWidth: 240 }}
 				>
 					<MenuItem value="">Alla kårer</MenuItem>
 					{groups.map((group) => (
-						<MenuItem key={group.groupNo} value={group.groupNo}>
-							{group.groupNo} — {group.name}
+						<MenuItem key={group.groupId} value={group.groupId}>
+							{group.groupId} — {group.name}
 						</MenuItem>
 					))}
 				</TextField>
@@ -218,12 +218,12 @@ function AdminListPage() {
 									{tag.tagId}
 								</TableCell>
 								<TableCell>
-									{tag.groupNo ? (
+									{tag.groupId ? (
 										<Stack direction="row" spacing={0.5} alignItems="center">
 											<span>
 												{tag.group
-													? `${tag.groupNo} — ${tag.group}`
-													: tag.groupNo}
+													? `${tag.groupId} — ${tag.group}`
+													: tag.groupId}
 											</span>
 											{tag.unresolved.includes("group") && (
 												<Tooltip title="Kåren finns inte i kårregistret">

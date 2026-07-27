@@ -35,10 +35,10 @@ export const Route = createFileRoute("/api/tags/$tagId")({
 				}
 
 				const [group, member] = await Promise.all([
-					tag.groupNo
+					tag.groupId
 						? prisma.group.findUnique({
-								where: { groupNo: tag.groupNo },
-								select: { groupNo: true, name: true, lat: true, lng: true },
+								where: { groupId: tag.groupId },
+								select: { groupId: true, name: true, lat: true, lng: true },
 							})
 						: Promise.resolve(null),
 					tag.memberNo

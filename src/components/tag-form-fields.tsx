@@ -1,31 +1,31 @@
 import { Autocomplete, Stack, TextField } from "@mui/material";
 
 export interface GroupOption {
-	groupNo: string;
+	groupId: string;
 	name: string;
 }
 
 export interface TagFormValues {
-	groupNo: string;
+	groupId: string;
 	memberNo: string;
 }
 
-export const emptyTagFormValues: TagFormValues = { groupNo: "", memberNo: "" };
+export const emptyTagFormValues: TagFormValues = { groupId: "", memberNo: "" };
 
 export function tagFormValuesToInput(values: TagFormValues): {
-	groupNo: string | null;
+	groupId: string | null;
 	memberNo: string | null;
 } {
 	return {
-		groupNo: values.groupNo.trim() === "" ? null : values.groupNo.trim(),
+		groupId: values.groupId.trim() === "" ? null : values.groupId.trim(),
 		memberNo: values.memberNo.trim() === "" ? null : values.memberNo.trim(),
 	};
 }
 
 /** Returns a Swedish error message, or null when the values are acceptable. */
 export function validateTagFormValues(values: TagFormValues): string | null {
-	const { groupNo, memberNo } = tagFormValuesToInput(values);
-	if (!groupNo && !memberNo) {
+	const { groupId, memberNo } = tagFormValuesToInput(values);
+	if (!groupId && !memberNo) {
 		return "Ange kårnummer eller medlemsnummer.";
 	}
 	return null;
@@ -47,35 +47,35 @@ export function TagFormFields({
 	disabled?: boolean;
 }) {
 	const selected =
-		groupOptions.find((g) => g.groupNo === values.groupNo) ?? null;
+		groupOptions.find((g) => g.groupId === values.groupId) ?? null;
 
 	return (
 		<Stack spacing={3}>
 			<Autocomplete
 				freeSolo
 				options={groupOptions}
-				value={selected ?? values.groupNo}
+				value={selected ?? values.groupId}
 				disabled={disabled}
 				getOptionLabel={(option) =>
 					typeof option === "string"
 						? option
-						: `${option.groupNo} — ${option.name}`
+						: `${option.groupId} — ${option.name}`
 				}
 				isOptionEqualToValue={(option, value) =>
 					typeof value === "string"
-						? option.groupNo === value
-						: option.groupNo === value.groupNo
+						? option.groupId === value
+						: option.groupId === value.groupId
 				}
 				onInputChange={(_, input, reason) => {
 					// Selecting an option fires with the formatted label; keep just the
 					// number, which is what the tag stores.
 					if (reason === "reset") return;
-					onChange({ ...values, groupNo: input });
+					onChange({ ...values, groupId: input });
 				}}
 				onChange={(_, option) => {
-					const groupNo =
-						typeof option === "string" ? option : (option?.groupNo ?? "");
-					onChange({ ...values, groupNo });
+					const groupId =
+						typeof option === "string" ? option : (option?.groupId ?? "");
+					onChange({ ...values, groupId });
 				}}
 				renderInput={(params) => (
 					<TextField

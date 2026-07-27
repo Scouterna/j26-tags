@@ -48,28 +48,28 @@ describe("parseReferenceNo", () => {
 
 describe("parseTagRefs", () => {
 	it("accepts a group and a member together", () => {
-		expect(parseTagRefs({ groupNo: "1234", memberNo: "555001" })).toEqual({
+		expect(parseTagRefs({ groupId: "1234", memberNo: "555001" })).toEqual({
 			ok: true,
-			value: { groupNo: "1234", memberNo: "555001" },
+			value: { groupId: "1234", memberNo: "555001" },
 		});
 	});
 
 	it("accepts a group alone", () => {
-		expect(parseTagRefs({ groupNo: "1234" })).toEqual({
+		expect(parseTagRefs({ groupId: "1234" })).toEqual({
 			ok: true,
-			value: { groupNo: "1234", memberNo: null },
+			value: { groupId: "1234", memberNo: null },
 		});
 	});
 
 	it("accepts a member alone", () => {
 		expect(parseTagRefs({ memberNo: "555001" })).toEqual({
 			ok: true,
-			value: { groupNo: null, memberNo: "555001" },
+			value: { groupId: null, memberNo: "555001" },
 		});
 	});
 
 	it("requires at least one reference", () => {
-		for (const raw of [{}, { groupNo: "" }, { groupNo: null, memberNo: "" }]) {
+		for (const raw of [{}, { groupId: "" }, { groupId: null, memberNo: "" }]) {
 			const result = parseTagRefs(raw);
 			expect(result.ok).toBe(false);
 			if (!result.ok) expect(result.code).toBe("missing_reference");
@@ -77,9 +77,9 @@ describe("parseTagRefs", () => {
 	});
 
 	it("rejects a malformed group or member number", () => {
-		const g = parseTagRefs({ groupNo: "12/34" });
+		const g = parseTagRefs({ groupId: "12/34" });
 		expect(g.ok).toBe(false);
-		if (!g.ok) expect(g.code).toBe("invalid_group_no");
+		if (!g.ok) expect(g.code).toBe("invalid_group_id");
 
 		const m = parseTagRefs({ memberNo: "55 5001" });
 		expect(m.ok).toBe(false);

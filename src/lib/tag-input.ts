@@ -13,7 +13,7 @@ import { isValidTagId, normalizeTagId } from "#/lib/tag-id";
 export type InputErrorCode =
 	| "invalid_tag_id"
 	| "missing_reference"
-	| "invalid_group_no"
+	| "invalid_group_id"
 	| "invalid_member_no"
 	| "name_required"
 	| "incomplete_coordinates"
@@ -99,7 +99,7 @@ export function parseReferenceNo(raw: unknown): string | null {
 }
 
 export interface TagRefs {
-	groupNo: string | null;
+	groupId: string | null;
 	memberNo: string | null;
 }
 
@@ -108,11 +108,11 @@ export interface TagRefs {
  * "where does this belong", which is the only reason the registry exists.
  */
 export function parseTagRefs(raw: {
-	groupNo?: unknown;
+	groupId?: unknown;
 	memberNo?: unknown;
 }): ParseResult<TagRefs> {
 	const hasGroup =
-		raw.groupNo !== undefined && raw.groupNo !== null && raw.groupNo !== "";
+		raw.groupId !== undefined && raw.groupId !== null && raw.groupId !== "";
 	const hasMember =
 		raw.memberNo !== undefined && raw.memberNo !== null && raw.memberNo !== "";
 
@@ -120,10 +120,10 @@ export function parseTagRefs(raw: {
 		return fail("missing_reference", "Ange kårnummer eller medlemsnummer.");
 	}
 
-	let groupNo: string | null = null;
+	let groupId: string | null = null;
 	if (hasGroup) {
-		groupNo = parseReferenceNo(raw.groupNo);
-		if (!groupNo) return fail("invalid_group_no", "Ogiltigt kårnummer.");
+		groupId = parseReferenceNo(raw.groupId);
+		if (!groupId) return fail("invalid_group_id", "Ogiltigt kårnummer.");
 	}
 
 	let memberNo: string | null = null;
@@ -132,7 +132,7 @@ export function parseTagRefs(raw: {
 		if (!memberNo) return fail("invalid_member_no", "Ogiltigt medlemsnummer.");
 	}
 
-	return { ok: true, value: { groupNo, memberNo } };
+	return { ok: true, value: { groupId, memberNo } };
 }
 
 export interface GroupFields extends Coordinates {
