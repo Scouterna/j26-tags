@@ -7,16 +7,39 @@ datasource db {
   provider = "postgresql"
 }
 
+/// A physical RFID tag. Carries only references — the group name and the
+/// coordinates are resolved from Group/Member at read time, so correcting a camp
+/// site means editing one Group row rather than every tag that points at it.
 model Tag {
   /// Normalised RFID UID: uppercase hex with separators stripped. Also the
   /// lookup key used by the machine API. See src/lib/tag-id.ts.
   id String @id
 
-  /// Scout group (kår) name, or "Funktionär" for staff.
-  group String
+  /// Scout group (kår) number. Soft reference to Group.groupNo — deliberately not
+  /// a foreign key, so a tag can be registered before the group import lands.
+  groupNo String?
 
-  /// External group ID. Null for staff and for groups without one.
-  groupId String?
+  /// Member (medlems) number. Soft reference to Member.memberNo, same reasoning.
+  memberNo String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  /// Keycloak `sub` and denormalised display name of whoever last touched the
+  /// tag. Null sub for writes via the machine API, which has no user.
+  updatedBy     String?
+  updatedByName String?
+
+  @@index([groupNo])
+  @@index([memberNo])
+}
+
+/// Scout group (kår) lookup: number to name and camp site.
+model Group {
+  /// Group number as used by Scoutnet. Referenced by Tag.groupNo.
+  groupNo String @id
+
+  name String
 
   lat Float?
   lng Float?
@@ -24,11 +47,25 @@ model Tag {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  /// Keycloak `sub` and denormalised display name of whoever last touched the
-  /// tag. No local User table — same pattern as j26-platsbank.
   updatedBy     String?
   updatedByName String?
 
-  @@index([group])
-  @@index([groupId])
+  @@index([name])
+}
+
+/// Member lookup: number to the member's own position, when known. Holds no name
+/// — this registry only needs to answer "where does this tag belong", and the
+/// group name comes from Group.
+model Member {
+  /// Member number as used by Scoutnet. Referenced by Tag.memberNo.
+  memberNo String @id
+
+  lat Float?
+  lng Float?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  updatedBy     String?
+  updatedByName String?
 }

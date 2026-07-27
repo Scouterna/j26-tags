@@ -9,4 +9,6 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/Tag.ts'
+export type * from './models/Group.ts'
+export type * from './models/Member.ts'
 export type * from './commonInputTypes.ts'

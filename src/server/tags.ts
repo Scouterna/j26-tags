@@ -3,14 +3,25 @@ import { prisma } from "#/db";
 import type { AppUser } from "#/lib/auth";
 import { CsvFormatError, type CsvRowError, parseTagCsv } from "#/lib/csv";
 import { getCapabilities } from "#/lib/permissions";
-import { isValidTagId, normalizeTagId } from "#/lib/tag-id";
+import {
+	type GroupRecord,
+	type MemberRecord,
+	type ResolvedTag,
+	resolveTag,
+	resolveTags,
+} from "#/lib/resolve-tag";
+import { normalizeTagId } from "#/lib/tag-id";
+import { parseTagId, parseTagRefs, type TagRefs } from "#/lib/tag-input";
 import { requireUser } from "#/server/auth";
 import { withLogging } from "#/server/utils";
 
 /**
- * Server functions for the tag registry. Every handler re-checks the caller's
- * roles — route-level gating in the UI is a convenience, not the enforcement
- * point.
+ * Server functions for tags. A tag stores only references (groupNo, memberNo);
+ * the group name and coordinates are resolved from the lookup tables at read time
+ * via #/lib/resolve-tag.
+ *
+ * Every handler re-checks the caller's roles — route-level gating in the UI is a
+ * convenience, not the enforcement point.
  */
 
 const DEFAULT_PAGE_SIZE = 50;
@@ -38,58 +49,78 @@ function badRequest(message: string): never {
 	throw new Response(message, { status: 400 });
 }
 
-/** Shared validation for the create/update forms. */
-function validateTagFields(input: TagFields): {
-	group: string;
-	groupId: string | null;
-	lat: number | null;
-	lng: number | null;
-} {
-	const group = input.group.trim();
-	if (group === "") badRequest("Grupp måste anges.");
-
-	const groupId = input.groupId?.trim() ?? "";
-
-	const lat = input.lat ?? null;
-	const lng = input.lng ?? null;
-	if ((lat === null) !== (lng === null)) {
-		badRequest("Ange både latitud och longitud, eller ingen av dem.");
-	}
-	if (lat !== null && (!Number.isFinite(lat) || Math.abs(lat) > 90)) {
-		badRequest("Latitud måste vara mellan -90 och 90.");
-	}
-	if (lng !== null && (!Number.isFinite(lng) || Math.abs(lng) > 180)) {
-		badRequest("Longitud måste vara mellan -180 och 180.");
-	}
-
-	return { group, groupId: groupId === "" ? null : groupId, lat, lng };
-}
-
 function editorStamp(user: AppUser) {
 	return { updatedBy: user.sub, updatedByName: user.name };
 }
 
-export interface TagFields {
-	group: string;
-	groupId?: string | null;
-	lat?: number | null;
-	lng?: number | null;
+/** Validate the references a tag carries, surfacing the Swedish message. */
+function validateTagRefs(input: {
+	groupNo?: string | null;
+	memberNo?: string | null;
+}): TagRefs {
+	const result = parseTagRefs(input);
+	if (!result.ok) badRequest(result.message);
+	return result.value;
+}
+
+/**
+ * Load the groups and members a set of tags points at. Only the referenced rows
+ * are fetched, so a page of 50 tags costs two small queries rather than loading
+ * both lookup tables.
+ */
+async function loadReferences(
+	tags: Array<{ groupNo: string | null; memberNo: string | null }>,
+): Promise<{ groups: GroupRecord[]; members: MemberRecord[] }> {
+	const groupNos = [
+		...new Set(
+			tags.map((t) => t.groupNo).filter((n): n is string => n !== null),
+		),
+	];
+	const memberNos = [
+		...new Set(
+			tags.map((t) => t.memberNo).filter((n): n is string => n !== null),
+		),
+	];
+
+	const [groups, members] = await Promise.all([
+		groupNos.length
+			? prisma.group.findMany({
+					where: { groupNo: { in: groupNos } },
+					select: { groupNo: true, name: true, lat: true, lng: true },
+				})
+			: Promise.resolve([]),
+		memberNos.length
+			? prisma.member.findMany({
+					where: { memberNo: { in: memberNos } },
+					select: { memberNo: true, lat: true, lng: true },
+				})
+			: Promise.resolve([]),
+	]);
+
+	return { groups, members };
 }
 
 export interface ListTagsInput {
-	/** Free-text search across tag id, group and groupId. */
+	/** Free-text search across tag id, group number, member number and group name. */
 	query?: string;
 	/** Exact group filter, as picked from the group dropdown. */
-	group?: string;
+	groupNo?: string;
 	/** 1-based. */
 	page?: number;
 	pageSize?: number;
 }
 
+export interface ListTagsResult {
+	tags: ResolvedTag[];
+	total: number;
+	page: number;
+	pageSize: number;
+}
+
 export const listTags = createServerFn({ method: "GET" })
 	.inputValidator((input: ListTagsInput | undefined) => input ?? {})
 	.handler(({ data }) =>
-		withLogging("listTags", async () => {
+		withLogging("listTags", async (): Promise<ListTagsResult> => {
 			await requireLookup();
 
 			const page = Math.max(1, Math.floor(data.page ?? 1));
@@ -99,15 +130,32 @@ export const listTags = createServerFn({ method: "GET" })
 			);
 
 			const query = data.query?.trim() ?? "";
+
+			// Searching by group NAME has to go through the lookup table first: the
+			// name isn't on Tag any more, so resolve matching names to numbers and
+			// include those in the tag query.
+			let groupNosByName: string[] = [];
+			if (query) {
+				const matches = await prisma.group.findMany({
+					where: { name: { contains: query, mode: "insensitive" } },
+					select: { groupNo: true },
+					take: 200,
+				});
+				groupNosByName = matches.map((g) => g.groupNo);
+			}
+
 			const where = {
-				...(data.group ? { group: data.group } : {}),
+				...(data.groupNo ? { groupNo: data.groupNo } : {}),
 				...(query
 					? {
 							OR: [
 								// Tag ids are stored normalised, so search the normalised form.
 								{ id: { startsWith: normalizeTagId(query) } },
-								{ group: { contains: query, mode: "insensitive" as const } },
-								{ groupId: { contains: query, mode: "insensitive" as const } },
+								{ groupNo: { contains: query, mode: "insensitive" as const } },
+								{ memberNo: { contains: query, mode: "insensitive" as const } },
+								...(groupNosByName.length
+									? [{ groupNo: { in: groupNosByName } }]
+									: []),
 							],
 						}
 					: {}),
@@ -116,29 +164,56 @@ export const listTags = createServerFn({ method: "GET" })
 			const [tags, total] = await Promise.all([
 				prisma.tag.findMany({
 					where,
-					orderBy: [{ group: "asc" }, { id: "asc" }],
+					orderBy: [{ groupNo: "asc" }, { id: "asc" }],
 					skip: (page - 1) * pageSize,
 					take: pageSize,
 				}),
 				prisma.tag.count({ where }),
 			]);
 
-			return { tags, total, page, pageSize };
+			const { groups, members } = await loadReferences(tags);
+
+			return {
+				tags: resolveTags(tags, groups, members),
+				total,
+				page,
+				pageSize,
+			};
 		}),
 	);
 
-/** Distinct group names, for the admin list filter and form autocomplete. */
-export const listGroups = createServerFn({ method: "GET" }).handler(() =>
-	withLogging("listGroups", async () => {
+/** Group numbers and names, for the admin list filter and form autocomplete. */
+export const listGroupOptions = createServerFn({ method: "GET" }).handler(() =>
+	withLogging("listGroupOptions", async () => {
 		await requireLookup();
-		const groups = await prisma.tag.findMany({
-			distinct: ["group"],
-			select: { group: true },
-			orderBy: { group: "asc" },
+		return prisma.group.findMany({
+			select: { groupNo: true, name: true },
+			orderBy: { name: "asc" },
 		});
-		return groups.map((g) => g.group);
 	}),
 );
+
+async function resolveOne(tagId: string): Promise<ResolvedTag | null> {
+	const tag = await prisma.tag.findUnique({ where: { id: tagId } });
+	if (!tag) return null;
+
+	const [group, member] = await Promise.all([
+		tag.groupNo
+			? prisma.group.findUnique({
+					where: { groupNo: tag.groupNo },
+					select: { groupNo: true, name: true, lat: true, lng: true },
+				})
+			: Promise.resolve(null),
+		tag.memberNo
+			? prisma.member.findUnique({
+					where: { memberNo: tag.memberNo },
+					select: { memberNo: true, lat: true, lng: true },
+				})
+			: Promise.resolve(null),
+	]);
+
+	return resolveTag(tag, group, member);
+}
 
 export const getTag = createServerFn({ method: "GET" })
 	.inputValidator((input: { tagId: string }) => input)
@@ -146,12 +221,12 @@ export const getTag = createServerFn({ method: "GET" })
 		withLogging("getTag", async () => {
 			await requireLookup();
 
-			const tagId = normalizeTagId(data.tagId);
-			if (!isValidTagId(tagId)) badRequest("Ogiltigt tagg-ID.");
+			const tagId = parseTagId(data.tagId);
+			if (!tagId) badRequest("Ogiltigt tagg-ID.");
 
-			const tag = await prisma.tag.findUnique({ where: { id: tagId } });
-			if (!tag) throw new Response("Not Found", { status: 404 });
-			return tag;
+			const resolved = await resolveOne(tagId);
+			if (!resolved) throw new Response("Not Found", { status: 404 });
+			return resolved;
 		}),
 	);
 
@@ -165,24 +240,28 @@ export const lookupTag = createServerFn({ method: "GET" })
 		withLogging("lookupTag", async () => {
 			await requireLookup();
 
-			const tagId = normalizeTagId(data.tagId);
-			if (!isValidTagId(tagId)) badRequest("Ogiltigt tagg-ID.");
+			const tagId = parseTagId(data.tagId);
+			if (!tagId) badRequest("Ogiltigt tagg-ID.");
 
-			const tag = await prisma.tag.findUnique({ where: { id: tagId } });
-			return { tagId, tag };
+			return { tagId, tag: await resolveOne(tagId) };
 		}),
 	);
 
+export interface TagRefInput {
+	groupNo?: string | null;
+	memberNo?: string | null;
+}
+
 export const createTag = createServerFn({ method: "POST" })
-	.inputValidator((input: TagFields & { tagId: string }) => input)
+	.inputValidator((input: TagRefInput & { tagId: string }) => input)
 	.handler(({ data }) =>
 		withLogging("createTag", async () => {
 			const user = await requireManage();
 
-			const tagId = normalizeTagId(data.tagId);
-			if (!isValidTagId(tagId)) badRequest("Ogiltigt tagg-ID.");
+			const tagId = parseTagId(data.tagId);
+			if (!tagId) badRequest("Ogiltigt tagg-ID.");
 
-			const fields = validateTagFields(data);
+			const refs = validateTagRefs(data);
 
 			const existing = await prisma.tag.findUnique({ where: { id: tagId } });
 			if (existing) {
@@ -190,28 +269,28 @@ export const createTag = createServerFn({ method: "POST" })
 			}
 
 			return prisma.tag.create({
-				data: { id: tagId, ...fields, ...editorStamp(user) },
+				data: { id: tagId, ...refs, ...editorStamp(user) },
 			});
 		}),
 	);
 
 export const updateTag = createServerFn({ method: "POST" })
-	.inputValidator((input: TagFields & { tagId: string }) => input)
+	.inputValidator((input: TagRefInput & { tagId: string }) => input)
 	.handler(({ data }) =>
 		withLogging("updateTag", async () => {
 			const user = await requireManage();
 
 			// The tag id is the physical chip's UID — it is never edited. To move
-			// metadata to a different chip, delete and recreate.
+			// references to a different chip, delete and recreate.
 			const tagId = normalizeTagId(data.tagId);
-			const fields = validateTagFields(data);
+			const refs = validateTagRefs(data);
 
 			const existing = await prisma.tag.findUnique({ where: { id: tagId } });
 			if (!existing) throw new Response("Not Found", { status: 404 });
 
 			return prisma.tag.update({
 				where: { id: tagId },
-				data: { ...fields, ...editorStamp(user) },
+				data: { ...refs, ...editorStamp(user) },
 			});
 		}),
 	);
@@ -238,24 +317,27 @@ export type ImportMode = "create-only" | "upsert";
 export interface ImportPreviewRow {
 	rowNumber: number;
 	tagId: string;
-	group: string;
-	groupId: string | null;
-	lat: number | null;
-	lng: number | null;
+	groupNo: string | null;
+	memberNo: string | null;
 	status: "new" | "update" | "skip";
-	/** Current group of an existing tag, so the operator can see what changes. */
-	currentGroup?: string;
+	/** Resolved group name, so the operator can sanity-check the numbers. */
+	groupName: string | null;
+	/** True when a referenced group/member is not in the lookup tables yet. */
+	hasUnresolvedRefs: boolean;
 }
 
 export interface ImportPreview {
 	rows: ImportPreviewRow[];
 	errors: CsvRowError[];
-	counts: { new: number; update: number; errors: number };
+	counts: { new: number; update: number; errors: number; unresolved: number };
 }
 
 /**
- * Parse the CSV and diff it against the DB without writing anything. `mode`
- * only affects how existing tags are labelled ("update" vs "skip").
+ * Parse the CSV and diff it against the DB without writing anything. `mode` only
+ * affects how existing tags are labelled ("update" vs "skip").
+ *
+ * Unresolved references are reported but never block the import: registering a tag
+ * before its group or member has been imported is expected.
  */
 async function buildPreview(
 	csv: string,
@@ -275,19 +357,38 @@ async function buildPreview(
 		);
 	}
 
-	const existing = await prisma.tag.findMany({
-		where: { id: { in: parsed.rows.map((r) => r.tagId) } },
-		select: { id: true, group: true },
-	});
-	const existingById = new Map(existing.map((t) => [t.id, t.group]));
+	const [existing, { groups, members }] = await Promise.all([
+		prisma.tag.findMany({
+			where: { id: { in: parsed.rows.map((r) => r.tagId) } },
+			select: { id: true },
+		}),
+		loadReferences(parsed.rows),
+	]);
+
+	const existingIds = new Set(existing.map((t) => t.id));
+	const groupsByNo = new Map(groups.map((g) => [g.groupNo, g]));
+	const memberNos = new Set(members.map((m) => m.memberNo));
 
 	const rows: ImportPreviewRow[] = parsed.rows.map((row) => {
-		const currentGroup = existingById.get(row.tagId);
-		if (currentGroup === undefined) return { ...row, status: "new" as const };
+		const status = !existingIds.has(row.tagId)
+			? ("new" as const)
+			: mode === "upsert"
+				? ("update" as const)
+				: ("skip" as const);
+
+		const groupMissing = row.groupNo !== null && !groupsByNo.has(row.groupNo);
+		const memberMissing = row.memberNo !== null && !memberNos.has(row.memberNo);
+
 		return {
-			...row,
-			status: mode === "upsert" ? ("update" as const) : ("skip" as const),
-			currentGroup,
+			rowNumber: row.rowNumber,
+			tagId: row.tagId,
+			groupNo: row.groupNo,
+			memberNo: row.memberNo,
+			status,
+			groupName: row.groupNo
+				? (groupsByNo.get(row.groupNo)?.name ?? null)
+				: null,
+			hasUnresolvedRefs: groupMissing || memberMissing,
 		};
 	});
 
@@ -298,6 +399,7 @@ async function buildPreview(
 			new: rows.filter((r) => r.status === "new").length,
 			update: rows.filter((r) => r.status === "update").length,
 			errors: parsed.errors.length,
+			unresolved: rows.filter((r) => r.hasUnresolvedRefs).length,
 		},
 	};
 }
@@ -338,10 +440,8 @@ export const commitImport = createServerFn({ method: "POST" })
 					prisma.tag.create({
 						data: {
 							id: row.tagId,
-							group: row.group,
-							groupId: row.groupId,
-							lat: row.lat,
-							lng: row.lng,
+							groupNo: row.groupNo,
+							memberNo: row.memberNo,
 							...stamp,
 						},
 					}),
@@ -350,10 +450,8 @@ export const commitImport = createServerFn({ method: "POST" })
 					prisma.tag.update({
 						where: { id: row.tagId },
 						data: {
-							group: row.group,
-							groupId: row.groupId,
-							lat: row.lat,
-							lng: row.lng,
+							groupNo: row.groupNo,
+							memberNo: row.memberNo,
 							...stamp,
 						},
 					}),
@@ -364,6 +462,7 @@ export const commitImport = createServerFn({ method: "POST" })
 				created: toCreate.length,
 				updated: toUpdate.length,
 				skipped: preview.rows.filter((r) => r.status === "skip").length,
+				unresolved: preview.counts.unresolved,
 			};
 		}),
 	);

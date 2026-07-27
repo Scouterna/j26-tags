@@ -19,6 +19,14 @@ import { Route as AuthenticatedAdminImportRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminNewRouteImport } from './routes/_authenticated/admin/new'
 import { Route as ApiTagsTagIdRouteImport } from './routes/api/tags.$tagId'
 import { Route as AuthenticatedAdminTagIdEditRouteImport } from './routes/_authenticated/admin/$tagId.edit'
+import { Route as AuthenticatedAdminGroupsIndexRouteImport } from './routes/_authenticated/admin/groups/index'
+import { Route as AuthenticatedAdminGroupsImportRouteImport } from './routes/_authenticated/admin/groups/import'
+import { Route as AuthenticatedAdminGroupsNewRouteImport } from './routes/_authenticated/admin/groups/new'
+import { Route as AuthenticatedAdminMembersIndexRouteImport } from './routes/_authenticated/admin/members/index'
+import { Route as AuthenticatedAdminMembersImportRouteImport } from './routes/_authenticated/admin/members/import'
+import { Route as AuthenticatedAdminMembersNewRouteImport } from './routes/_authenticated/admin/members/new'
+import { Route as AuthenticatedAdminGroupsGroupNoEditRouteImport } from './routes/_authenticated/admin/groups/$groupNo.edit'
+import { Route as AuthenticatedAdminMembersMemberNoEditRouteImport } from './routes/_authenticated/admin/members/$memberNo.edit'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -71,6 +79,54 @@ const AuthenticatedAdminTagIdEditRoute =
     path: '/admin/$tagId/edit',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedAdminGroupsIndexRoute =
+  AuthenticatedAdminGroupsIndexRouteImport.update({
+    id: '/admin/groups/',
+    path: '/admin/groups/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAdminGroupsImportRoute =
+  AuthenticatedAdminGroupsImportRouteImport.update({
+    id: '/admin/groups/import',
+    path: '/admin/groups/import',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAdminGroupsNewRoute =
+  AuthenticatedAdminGroupsNewRouteImport.update({
+    id: '/admin/groups/new',
+    path: '/admin/groups/new',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAdminMembersIndexRoute =
+  AuthenticatedAdminMembersIndexRouteImport.update({
+    id: '/admin/members/',
+    path: '/admin/members/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAdminMembersImportRoute =
+  AuthenticatedAdminMembersImportRouteImport.update({
+    id: '/admin/members/import',
+    path: '/admin/members/import',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAdminMembersNewRoute =
+  AuthenticatedAdminMembersNewRouteImport.update({
+    id: '/admin/members/new',
+    path: '/admin/members/new',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAdminGroupsGroupNoEditRoute =
+  AuthenticatedAdminGroupsGroupNoEditRouteImport.update({
+    id: '/admin/groups/$groupNo/edit',
+    path: '/admin/groups/$groupNo/edit',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAdminMembersMemberNoEditRoute =
+  AuthenticatedAdminMembersMemberNoEditRouteImport.update({
+    id: '/admin/members/$memberNo/edit',
+    path: '/admin/members/$memberNo/edit',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -82,6 +138,14 @@ export interface FileRoutesByFullPath {
   '/api/tags/$tagId': typeof ApiTagsTagIdRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/$tagId/edit': typeof AuthenticatedAdminTagIdEditRoute
+  '/admin/groups/import': typeof AuthenticatedAdminGroupsImportRoute
+  '/admin/groups/new': typeof AuthenticatedAdminGroupsNewRoute
+  '/admin/members/import': typeof AuthenticatedAdminMembersImportRoute
+  '/admin/members/new': typeof AuthenticatedAdminMembersNewRoute
+  '/admin/groups/': typeof AuthenticatedAdminGroupsIndexRoute
+  '/admin/members/': typeof AuthenticatedAdminMembersIndexRoute
+  '/admin/groups/$groupNo/edit': typeof AuthenticatedAdminGroupsGroupNoEditRoute
+  '/admin/members/$memberNo/edit': typeof AuthenticatedAdminMembersMemberNoEditRoute
 }
 export interface FileRoutesByTo {
   '/api/app-config': typeof ApiAppConfigRoute
@@ -93,6 +157,14 @@ export interface FileRoutesByTo {
   '/api/tags/$tagId': typeof ApiTagsTagIdRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/$tagId/edit': typeof AuthenticatedAdminTagIdEditRoute
+  '/admin/groups/import': typeof AuthenticatedAdminGroupsImportRoute
+  '/admin/groups/new': typeof AuthenticatedAdminGroupsNewRoute
+  '/admin/members/import': typeof AuthenticatedAdminMembersImportRoute
+  '/admin/members/new': typeof AuthenticatedAdminMembersNewRoute
+  '/admin/groups': typeof AuthenticatedAdminGroupsIndexRoute
+  '/admin/members': typeof AuthenticatedAdminMembersIndexRoute
+  '/admin/groups/$groupNo/edit': typeof AuthenticatedAdminGroupsGroupNoEditRoute
+  '/admin/members/$memberNo/edit': typeof AuthenticatedAdminMembersMemberNoEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -106,6 +178,14 @@ export interface FileRoutesById {
   '/api/tags/$tagId': typeof ApiTagsTagIdRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/$tagId/edit': typeof AuthenticatedAdminTagIdEditRoute
+  '/_authenticated/admin/groups/import': typeof AuthenticatedAdminGroupsImportRoute
+  '/_authenticated/admin/groups/new': typeof AuthenticatedAdminGroupsNewRoute
+  '/_authenticated/admin/members/import': typeof AuthenticatedAdminMembersImportRoute
+  '/_authenticated/admin/members/new': typeof AuthenticatedAdminMembersNewRoute
+  '/_authenticated/admin/groups/': typeof AuthenticatedAdminGroupsIndexRoute
+  '/_authenticated/admin/members/': typeof AuthenticatedAdminMembersIndexRoute
+  '/_authenticated/admin/groups/$groupNo/edit': typeof AuthenticatedAdminGroupsGroupNoEditRoute
+  '/_authenticated/admin/members/$memberNo/edit': typeof AuthenticatedAdminMembersMemberNoEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -119,6 +199,14 @@ export interface FileRouteTypes {
     | '/api/tags/$tagId'
     | '/admin/'
     | '/admin/$tagId/edit'
+    | '/admin/groups/import'
+    | '/admin/groups/new'
+    | '/admin/members/import'
+    | '/admin/members/new'
+    | '/admin/groups/'
+    | '/admin/members/'
+    | '/admin/groups/$groupNo/edit'
+    | '/admin/members/$memberNo/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/api/app-config'
@@ -130,6 +218,14 @@ export interface FileRouteTypes {
     | '/api/tags/$tagId'
     | '/admin'
     | '/admin/$tagId/edit'
+    | '/admin/groups/import'
+    | '/admin/groups/new'
+    | '/admin/members/import'
+    | '/admin/members/new'
+    | '/admin/groups'
+    | '/admin/members'
+    | '/admin/groups/$groupNo/edit'
+    | '/admin/members/$memberNo/edit'
   id:
     | '__root__'
     | '/_authenticated'
@@ -142,6 +238,14 @@ export interface FileRouteTypes {
     | '/api/tags/$tagId'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/$tagId/edit'
+    | '/_authenticated/admin/groups/import'
+    | '/_authenticated/admin/groups/new'
+    | '/_authenticated/admin/members/import'
+    | '/_authenticated/admin/members/new'
+    | '/_authenticated/admin/groups/'
+    | '/_authenticated/admin/members/'
+    | '/_authenticated/admin/groups/$groupNo/edit'
+    | '/_authenticated/admin/members/$memberNo/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -223,6 +327,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminTagIdEditRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/admin/groups/': {
+      id: '/_authenticated/admin/groups/'
+      path: '/admin/groups'
+      fullPath: '/admin/groups/'
+      preLoaderRoute: typeof AuthenticatedAdminGroupsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/groups/import': {
+      id: '/_authenticated/admin/groups/import'
+      path: '/admin/groups/import'
+      fullPath: '/admin/groups/import'
+      preLoaderRoute: typeof AuthenticatedAdminGroupsImportRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/groups/new': {
+      id: '/_authenticated/admin/groups/new'
+      path: '/admin/groups/new'
+      fullPath: '/admin/groups/new'
+      preLoaderRoute: typeof AuthenticatedAdminGroupsNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/members/': {
+      id: '/_authenticated/admin/members/'
+      path: '/admin/members'
+      fullPath: '/admin/members/'
+      preLoaderRoute: typeof AuthenticatedAdminMembersIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/members/import': {
+      id: '/_authenticated/admin/members/import'
+      path: '/admin/members/import'
+      fullPath: '/admin/members/import'
+      preLoaderRoute: typeof AuthenticatedAdminMembersImportRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/members/new': {
+      id: '/_authenticated/admin/members/new'
+      path: '/admin/members/new'
+      fullPath: '/admin/members/new'
+      preLoaderRoute: typeof AuthenticatedAdminMembersNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/groups/$groupNo/edit': {
+      id: '/_authenticated/admin/groups/$groupNo/edit'
+      path: '/admin/groups/$groupNo/edit'
+      fullPath: '/admin/groups/$groupNo/edit'
+      preLoaderRoute: typeof AuthenticatedAdminGroupsGroupNoEditRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/members/$memberNo/edit': {
+      id: '/_authenticated/admin/members/$memberNo/edit'
+      path: '/admin/members/$memberNo/edit'
+      fullPath: '/admin/members/$memberNo/edit'
+      preLoaderRoute: typeof AuthenticatedAdminMembersMemberNoEditRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
@@ -232,6 +392,14 @@ interface AuthenticatedRouteChildren {
   AuthenticatedAdminNewRoute: typeof AuthenticatedAdminNewRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminTagIdEditRoute: typeof AuthenticatedAdminTagIdEditRoute
+  AuthenticatedAdminGroupsImportRoute: typeof AuthenticatedAdminGroupsImportRoute
+  AuthenticatedAdminGroupsNewRoute: typeof AuthenticatedAdminGroupsNewRoute
+  AuthenticatedAdminMembersImportRoute: typeof AuthenticatedAdminMembersImportRoute
+  AuthenticatedAdminMembersNewRoute: typeof AuthenticatedAdminMembersNewRoute
+  AuthenticatedAdminGroupsIndexRoute: typeof AuthenticatedAdminGroupsIndexRoute
+  AuthenticatedAdminMembersIndexRoute: typeof AuthenticatedAdminMembersIndexRoute
+  AuthenticatedAdminGroupsGroupNoEditRoute: typeof AuthenticatedAdminGroupsGroupNoEditRoute
+  AuthenticatedAdminMembersMemberNoEditRoute: typeof AuthenticatedAdminMembersMemberNoEditRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -240,6 +408,16 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminNewRoute: AuthenticatedAdminNewRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedAdminTagIdEditRoute: AuthenticatedAdminTagIdEditRoute,
+  AuthenticatedAdminGroupsImportRoute: AuthenticatedAdminGroupsImportRoute,
+  AuthenticatedAdminGroupsNewRoute: AuthenticatedAdminGroupsNewRoute,
+  AuthenticatedAdminMembersImportRoute: AuthenticatedAdminMembersImportRoute,
+  AuthenticatedAdminMembersNewRoute: AuthenticatedAdminMembersNewRoute,
+  AuthenticatedAdminGroupsIndexRoute: AuthenticatedAdminGroupsIndexRoute,
+  AuthenticatedAdminMembersIndexRoute: AuthenticatedAdminMembersIndexRoute,
+  AuthenticatedAdminGroupsGroupNoEditRoute:
+    AuthenticatedAdminGroupsGroupNoEditRoute,
+  AuthenticatedAdminMembersMemberNoEditRoute:
+    AuthenticatedAdminMembersMemberNoEditRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

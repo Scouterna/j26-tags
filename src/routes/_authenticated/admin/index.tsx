@@ -1,7 +1,10 @@
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
+import GroupsIcon from "@mui/icons-material/Groups";
+import PersonIcon from "@mui/icons-material/Person";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
+import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import {
 	Box,
 	IconButton,
@@ -29,20 +32,20 @@ import { AccessDenied } from "#/components/access-denied";
 import { ButtonLink, IconButtonLink } from "#/components/router-link";
 import { manageGuard } from "#/lib/route-guards";
 import { useAppBarTitle } from "#/lib/use-app-bar-title";
-import { deleteTag, listGroups, listTags } from "#/server/tags";
+import { deleteTag, listGroupOptions, listTags } from "#/server/tags";
 
 const PAGE_SIZE = 50;
 
 interface AdminSearch {
 	q: string;
-	group: string;
+	groupNo: string;
 	page: number;
 }
 
 export const Route = createFileRoute("/_authenticated/admin/")({
 	validateSearch: (search: Record<string, unknown>): AdminSearch => ({
 		q: typeof search.q === "string" ? search.q : "",
-		group: typeof search.group === "string" ? search.group : "",
+		groupNo: typeof search.groupNo === "string" ? search.groupNo : "",
 		page: Math.max(1, Number(search.page) || 1),
 	}),
 	beforeLoad: ({ context }) => manageGuard(context.user),
@@ -54,12 +57,12 @@ export const Route = createFileRoute("/_authenticated/admin/")({
 			listTags({
 				data: {
 					query: deps.q || undefined,
-					group: deps.group || undefined,
+					groupNo: deps.groupNo || undefined,
 					page: deps.page,
 					pageSize: PAGE_SIZE,
 				},
 			}),
-			listGroups(),
+			listGroupOptions(),
 		]);
 		return { result, groups };
 	},
@@ -117,9 +120,25 @@ function AdminListPage() {
 				<Typography variant="h5" component="h1">
 					Hantera taggar
 				</Typography>
-				<Stack direction="row" spacing={1}>
+				<Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
 					<ButtonLink to="/" variant="text">
 						Slå upp
+					</ButtonLink>
+					<ButtonLink
+						to="/admin/groups"
+						search={{ q: "", page: 1 }}
+						variant="text"
+						startIcon={<GroupsIcon />}
+					>
+						Kårer
+					</ButtonLink>
+					<ButtonLink
+						to="/admin/members"
+						search={{ q: "", page: 1 }}
+						variant="text"
+						startIcon={<PersonIcon />}
+					>
+						Medlemmar
 					</ButtonLink>
 					<ButtonLink
 						to="/admin/new"
@@ -146,24 +165,24 @@ function AdminListPage() {
 					onChange={(e) => setQueryInput(e.target.value)}
 					fullWidth
 					autoComplete="off"
-					placeholder="Tagg-ID, grupp eller grupp-ID"
+					placeholder="Tagg-ID, kårnummer, kårnamn eller medlemsnummer"
 					slotProps={{ inputLabel: { shrink: true } }}
 				/>
 				<TextField
 					select
-					label="Grupp"
-					value={search.group}
+					label="Kår"
+					value={search.groupNo}
 					onChange={(e) =>
 						void navigate({
-							search: { ...search, group: e.target.value, page: 1 },
+							search: { ...search, groupNo: e.target.value, page: 1 },
 						})
 					}
-					sx={{ minWidth: 220 }}
+					sx={{ minWidth: 240 }}
 				>
-					<MenuItem value="">Alla grupper</MenuItem>
+					<MenuItem value="">Alla kårer</MenuItem>
 					{groups.map((group) => (
-						<MenuItem key={group} value={group}>
-							{group}
+						<MenuItem key={group.groupNo} value={group.groupNo}>
+							{group.groupNo} — {group.name}
 						</MenuItem>
 					))}
 				</TextField>
@@ -174,8 +193,8 @@ function AdminListPage() {
 					<TableHead>
 						<TableRow>
 							<TableCell>Tagg-ID</TableCell>
-							<TableCell>Grupp</TableCell>
-							<TableCell>Grupp-ID</TableCell>
+							<TableCell>Kår</TableCell>
+							<TableCell>Medlemsnr</TableCell>
 							<TableCell>Position</TableCell>
 							<TableCell>Uppdaterad</TableCell>
 							<TableCell align="right">Åtgärder</TableCell>
@@ -194,10 +213,48 @@ function AdminListPage() {
 							</TableRow>
 						)}
 						{result.tags.map((tag) => (
-							<TableRow key={tag.id} hover>
-								<TableCell sx={{ fontFamily: "monospace" }}>{tag.id}</TableCell>
-								<TableCell>{tag.group}</TableCell>
-								<TableCell>{tag.groupId ?? "—"}</TableCell>
+							<TableRow key={tag.tagId} hover>
+								<TableCell sx={{ fontFamily: "monospace" }}>
+									{tag.tagId}
+								</TableCell>
+								<TableCell>
+									{tag.groupNo ? (
+										<Stack direction="row" spacing={0.5} alignItems="center">
+											<span>
+												{tag.group
+													? `${tag.groupNo} — ${tag.group}`
+													: tag.groupNo}
+											</span>
+											{tag.unresolved.includes("group") && (
+												<Tooltip title="Kåren finns inte i kårregistret">
+													<WarningAmberIcon
+														fontSize="inherit"
+														color="warning"
+													/>
+												</Tooltip>
+											)}
+										</Stack>
+									) : (
+										"—"
+									)}
+								</TableCell>
+								<TableCell>
+									{tag.memberNo ? (
+										<Stack direction="row" spacing={0.5} alignItems="center">
+											<span>{tag.memberNo}</span>
+											{tag.unresolved.includes("member") && (
+												<Tooltip title="Medlemmen finns inte i medlemsregistret">
+													<WarningAmberIcon
+														fontSize="inherit"
+														color="warning"
+													/>
+												</Tooltip>
+											)}
+										</Stack>
+									) : (
+										"—"
+									)}
+								</TableCell>
 								<TableCell>
 									{tag.lat !== null && tag.lng !== null
 										? `${tag.lat}, ${tag.lng}`
@@ -205,13 +262,12 @@ function AdminListPage() {
 								</TableCell>
 								<TableCell>
 									{new Date(tag.updatedAt).toLocaleDateString("sv-SE")}
-									{tag.updatedByName ? ` · ${tag.updatedByName}` : ""}
 								</TableCell>
 								<TableCell align="right">
 									<Tooltip title="Redigera">
 										<IconButtonLink
 											to="/admin/$tagId/edit"
-											params={{ tagId: tag.id }}
+											params={{ tagId: tag.tagId }}
 											size="small"
 										>
 											<EditIcon fontSize="small" />
@@ -220,8 +276,8 @@ function AdminListPage() {
 									<Tooltip title="Ta bort">
 										<IconButton
 											size="small"
-											onClick={() => void handleDelete(tag.id)}
-											disabled={deleting === tag.id}
+											onClick={() => void handleDelete(tag.tagId)}
+											disabled={deleting === tag.tagId}
 										>
 											<DeleteIcon fontSize="small" />
 										</IconButton>

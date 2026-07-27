@@ -1,59 +1,40 @@
 import { Autocomplete, Stack, TextField } from "@mui/material";
 
-export interface TagFormValues {
-	group: string;
-	groupId: string;
-	lat: string;
-	lng: string;
+export interface GroupOption {
+	groupNo: string;
+	name: string;
 }
 
-export const emptyTagFormValues: TagFormValues = {
-	group: "",
-	groupId: "",
-	lat: "",
-	lng: "",
-};
+export interface TagFormValues {
+	groupNo: string;
+	memberNo: string;
+}
 
-/**
- * Coordinates and group id stay strings in form state so a half-typed "57." or
- * "-" doesn't get coerced to NaN mid-keystroke. Converted on submit.
- */
+export const emptyTagFormValues: TagFormValues = { groupNo: "", memberNo: "" };
+
 export function tagFormValuesToInput(values: TagFormValues): {
-	group: string;
-	groupId: string | null;
-	lat: number | null;
-	lng: number | null;
+	groupNo: string | null;
+	memberNo: string | null;
 } {
-	const parse = (raw: string): number | null => {
-		const trimmed = raw.trim().replace(",", ".");
-		return trimmed === "" ? null : Number(trimmed);
-	};
-
 	return {
-		group: values.group.trim(),
-		groupId: values.groupId.trim() === "" ? null : values.groupId.trim(),
-		lat: parse(values.lat),
-		lng: parse(values.lng),
+		groupNo: values.groupNo.trim() === "" ? null : values.groupNo.trim(),
+		memberNo: values.memberNo.trim() === "" ? null : values.memberNo.trim(),
 	};
 }
 
 /** Returns a Swedish error message, or null when the values are acceptable. */
 export function validateTagFormValues(values: TagFormValues): string | null {
-	if (values.group.trim() === "") return "Grupp måste anges.";
-
-	const { lat, lng } = tagFormValuesToInput(values);
-	if ((lat === null) !== (lng === null)) {
-		return "Ange både latitud och longitud, eller ingen av dem.";
-	}
-	if (lat !== null && (!Number.isFinite(lat) || Math.abs(lat) > 90)) {
-		return "Latitud måste vara ett tal mellan -90 och 90.";
-	}
-	if (lng !== null && (!Number.isFinite(lng) || Math.abs(lng) > 180)) {
-		return "Longitud måste vara ett tal mellan -180 och 180.";
+	const { groupNo, memberNo } = tagFormValuesToInput(values);
+	if (!groupNo && !memberNo) {
+		return "Ange kårnummer eller medlemsnummer.";
 	}
 	return null;
 }
 
+/**
+ * A tag carries only references. The group name and the coordinates belong to the
+ * group and member records, so they are edited there — not here.
+ */
 export function TagFormFields({
 	values,
 	onChange,
@@ -62,60 +43,57 @@ export function TagFormFields({
 }: {
 	values: TagFormValues;
 	onChange: (values: TagFormValues) => void;
-	groupOptions: string[];
+	groupOptions: GroupOption[];
 	disabled?: boolean;
 }) {
-	const set = <K extends keyof TagFormValues>(
-		key: K,
-		value: TagFormValues[K],
-	) => onChange({ ...values, [key]: value });
+	const selected =
+		groupOptions.find((g) => g.groupNo === values.groupNo) ?? null;
 
 	return (
 		<Stack spacing={3}>
 			<Autocomplete
 				freeSolo
 				options={groupOptions}
-				value={values.group}
+				value={selected ?? values.groupNo}
 				disabled={disabled}
-				onInputChange={(_, value) => set("group", value)}
+				getOptionLabel={(option) =>
+					typeof option === "string"
+						? option
+						: `${option.groupNo} — ${option.name}`
+				}
+				isOptionEqualToValue={(option, value) =>
+					typeof value === "string"
+						? option.groupNo === value
+						: option.groupNo === value.groupNo
+				}
+				onInputChange={(_, input, reason) => {
+					// Selecting an option fires with the formatted label; keep just the
+					// number, which is what the tag stores.
+					if (reason === "reset") return;
+					onChange({ ...values, groupNo: input });
+				}}
+				onChange={(_, option) => {
+					const groupNo =
+						typeof option === "string" ? option : (option?.groupNo ?? "");
+					onChange({ ...values, groupNo });
+				}}
 				renderInput={(params) => (
 					<TextField
 						{...params}
-						label="Grupp"
-						required
+						label="Kårnummer"
 						fullWidth
-						helperText='Kårens namn, eller "Funktionär" för funktionärer.'
+						helperText="Numret behöver inte finnas i kårregistret ännu."
 					/>
 				)}
 			/>
 			<TextField
-				label="Grupp-ID (valfritt)"
-				value={values.groupId}
-				onChange={(e) => set("groupId", e.target.value)}
+				label="Medlemsnummer"
+				value={values.memberNo}
+				onChange={(e) => onChange({ ...values, memberNo: e.target.value })}
 				disabled={disabled}
 				fullWidth
-				helperText="Lämna tomt för funktionärer och grupper utan ID."
+				helperText="Ange kårnummer, medlemsnummer eller båda."
 			/>
-			<Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-				<TextField
-					label="Latitud (valfritt)"
-					value={values.lat}
-					onChange={(e) => set("lat", e.target.value)}
-					disabled={disabled}
-					fullWidth
-					placeholder="57.7089"
-					slotProps={{ inputLabel: { shrink: true } }}
-				/>
-				<TextField
-					label="Longitud (valfritt)"
-					value={values.lng}
-					onChange={(e) => set("lng", e.target.value)}
-					disabled={disabled}
-					fullWidth
-					placeholder="11.9746"
-					slotProps={{ inputLabel: { shrink: true } }}
-				/>
-			</Stack>
 		</Stack>
 	);
 }

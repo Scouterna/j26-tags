@@ -10,10 +10,37 @@ Runs as a micro-frontend in an iframe inside the **j26-app** shell, mounted at
 ## What it does
 
 - **Lookup page** (`/`) — type or NFC-scan a tag id, see which group it belongs
-  to. For lost-and-found staff.
-- **Admin UI** (`/admin`) — CRUD over tags, search/filter, and CSV bulk import.
-- **Machine API** (`/api/tags`) — read-only, authenticated with a single static
-  API key. For hardware readers and other services.
+  to and where. For lost-and-found staff.
+- **Admin UI** (`/admin`) — CRUD over tags, groups and members, search/filter,
+  and CSV bulk import.
+- **Machine API** (`/api/tags`) — look tags up and register new ones,
+  authenticated with a single static API key. For hardware readers and other
+  services.
+
+## Data model
+
+A tag stores **only references** — a group number, a member number, or both. The
+group name and the coordinates live in two lookup tables and are resolved when a
+tag is read:
+
+```
+Tag     id (UID)  →  groupNo?  memberNo?
+Group   groupNo   →  name, lat?, lng?
+Member  memberNo  →  lat?, lng?
+```
+
+Two consequences worth knowing:
+
+- **Correcting a camp site is one edit.** Moving a group means editing that one
+  Group row, not every tag pointing at it.
+- **References are soft, not foreign keys.** A tag can be registered before its
+  group or member has been imported. Until then the tag resolves with
+  `resolved: false` and shows the bare number; it links up automatically once the
+  lookup row arrives. Deleting a group or member does not delete tags — they just
+  become unresolved, and the UI reports how many.
+
+Coordinates prefer the **group's camp site**, falling back to the member's own
+position when the group has none. `coordinateSource` says which was used.
 
 ## Local development
 
@@ -63,27 +90,90 @@ pnpm db:reset       # Drop and re-migrate
 |---|---|
 | `DATABASE_URL` | PostgreSQL connection string |
 | `KEYCLOAK_DISCOVERY_URL` | OIDC discovery document; supplies the issuer and JWKS URL used to verify JWTs |
-| `TAGS_API_KEY` | Single static key for the read-only machine API |
+| `TAGS_API_KEY` | Single static key for the machine API (read **and** register) |
 
 ## Machine API
 
-Read-only. Authenticate with either header:
+Authenticate with either header:
 
 ```
 Authorization: Bearer <TAGS_API_KEY>
 X-API-Key: <TAGS_API_KEY>
 ```
 
-`GET /_services/tags/api/tags`
+### `GET /_services/tags/api/tags`
+
+`group`, `lat` and `lng` are **resolved** from the lookup tables, not stored on the
+tag. `resolved: false` means a referenced group or member has not been imported yet.
 
 ```json
-{ "tags": [ { "tagId": "04A21B", "group": "Bromma Scoutkår", "groupId": "1234", "lat": 57.7089, "lng": 11.9746, "updatedAt": "2026-07-27T09:00:00.000Z" } ] }
+{
+  "tags": [
+    {
+      "tagId": "04A21B",
+      "groupNo": "1234",
+      "memberNo": "555001",
+      "group": "Bromma Scoutkår",
+      "lat": 57.7089,
+      "lng": 11.9746,
+      "coordinateSource": "group",
+      "resolved": true,
+      "unresolved": [],
+      "updatedAt": "2026-07-27T09:00:00.000Z"
+    }
+  ]
+}
 ```
 
-`GET /_services/tags/api/tags/:tagId` → the same object, or `404 {"error":"not_found"}`.
+### `GET /_services/tags/api/tags/:tagId`
+
+The same object, or `404 {"error":"not_found"}`.
+
+### `POST /_services/tags/api/tags`
+
+Register a new tag. `tagId` is required, plus **at least one** of `groupNo` and
+`memberNo`. The group name and coordinates are not accepted here — they belong to
+the group and member records.
+
+```bash
+curl -X POST https://app.jamboree.se/_services/tags/api/tags \
+  -H "X-API-Key: $TAGS_API_KEY" -H 'Content-Type: application/json' \
+  -d '{"tagId":"04:A2:1B","groupNo":"1234","memberNo":"555001"}'
+```
+
+`201` with the created tag, resolved — so a `resolved: false` in the response tells
+you the tag was stored but its group/member is not in the lookup tables yet. That
+is allowed on purpose; registration never blocks on import order.
+
+This is **not** an upsert — re-registering an existing id returns
+`409 {"error":"already_exists","tagId":"04A21B"}` rather than overwriting, since
+that is far more often a mistake than an intent to replace. Use the admin UI to
+edit an existing tag.
+
+Tags created this way are attributed to `Maskin-API` in the admin UI, since there
+is no Keycloak user on this path.
+
+### Errors
+
+Machine clients should match on the `error` code, not the HTTP body prose.
+
+| Status | Code | Meaning |
+|---|---|---|
+| 400 | `invalid_json`, `invalid_body` | Body was not a JSON object |
+| 400 | `invalid_tag_id` | Missing or unusable `tagId` |
+| 400 | `missing_reference` | Neither `groupNo` nor `memberNo` given |
+| 400 | `invalid_group_no`, `invalid_member_no` | Malformed reference number |
+| 400 | `moved_field` | Sent `group`, `groupId`, `lat` or `lng` — see `fields` in the body |
+| 401 | — | Missing or wrong API key |
+| 404 | `not_found` | No such tag |
+| 405 | `method_not_allowed` | See the `Allow` header |
+| 409 | `already_exists` | That tag id is already registered |
+
+`moved_field` exists so a client still sending a group name and coordinates fails
+loudly instead of believing it had stored them.
 
 Tag ids are normalised (uppercased, separators stripped), so `04:a2:1b`,
-`04-A2-1B` and `04a21b` all resolve to the same tag.
+`04-A2-1B` and `04a21b` all refer to the same tag on both read and write.
 
 The Keycloak cookie does **not** open these endpoints, and the API key does not
 open the UI or `/api/me`.
@@ -96,26 +186,47 @@ under the `j26-tags` client, and read from `resource_access["j26-tags"].roles`.
 | Role | Grants |
 |---|---|
 | `admin` | Everything |
-| `tags:write` | Create/edit/delete tags and run imports. Implies lookup. |
-| `tags:read` | Look up and search tags only |
+| `tags:write` | Create/edit/delete tags, groups and members, and run imports. Implies lookup. |
+| `tags:read` | Look up and search only |
 
 A user with none of these gets 401 from `/api/app-config`, which hides the tool
 from the shell navigation entirely.
 
-## CSV import format
+## CSV import formats
 
-Header row required. `tagId` and `group` are mandatory columns; `groupId`, `lat`
-and `lng` are optional. Column order is free. Both `,` and `;` work as the
-delimiter, and `,` is accepted as a decimal separator.
+Three separate imports, one per table. All of them: header row required, column
+order free, `,` or `;` as the delimiter, `,` accepted as a decimal separator, and a
+UTF-8 BOM tolerated. Blank, `-`, `null` and `n/a` all mean "not set".
+
+Each is previewed first and committed as a **single transaction** — if any row is
+invalid, nothing is written. Ready-made samples live in [`public/`](public) and are
+linked for download from each import page.
+
+**Tags** — `tagId` required, plus at least one of `groupNo`/`memberNo` per row:
 
 ```csv
-tagId;group;groupId;lat;lng
-04:A2:1B;Bromma Scoutkår;1234;57,7089;11,9746
-DEADBEEF;Funktionär;;;
+tagId;groupNo;memberNo
+04:A2:1B;1234;555001
+CAFE0001;1234;
+DEADBEEF;;901234
 ```
 
-A ready-made sample lives at [`public/exempel-taggar.csv`](public/exempel-taggar.csv)
-and is linked for download from the import page.
+**Groups** — `groupNo` and `name` required, coordinates optional:
 
-Imports are previewed first and committed as a single transaction — if any row
-is invalid, nothing is written.
+```csv
+groupNo;name;lat;lng
+1234;Bromma Scoutkår;57,7089;11,9746
+5678;Lund Scoutkår;;
+```
+
+**Members** — `memberNo` required, coordinates optional:
+
+```csv
+memberNo;lat;lng
+555001;55,7047;13,1910
+901234;;
+```
+
+Rows referencing a group or member that hasn't been imported yet are **imported
+anyway** and flagged in the preview — import order doesn't matter, and the tags
+link up once the lookup rows arrive.

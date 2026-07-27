@@ -1,13 +1,8 @@
+import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import {
-	Alert,
 	Box,
-	Button,
 	Chip,
-	FormControlLabel,
-	Link as MuiLink,
 	Paper,
-	Radio,
-	RadioGroup,
 	Stack,
 	Table,
 	TableBody,
@@ -15,33 +10,27 @@ import {
 	TableContainer,
 	TableHead,
 	TableRow,
-	TextField,
+	Tooltip,
 	Typography,
 } from "@mui/material";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
 import { AccessDenied } from "#/components/access-denied";
+import { CsvErrorList, CsvImportForm } from "#/components/csv-import-form";
+import { ButtonLink } from "#/components/router-link";
 import { manageGuard } from "#/lib/route-guards";
 import { useAppBarTitle } from "#/lib/use-app-bar-title";
-import {
-	commitImport,
-	type ImportMode,
-	type ImportPreview,
-	previewImport,
-} from "#/server/tags";
+import { commitImport, type ImportPreview, previewImport } from "#/server/tags";
 
 export const Route = createFileRoute("/_authenticated/admin/import")({
 	beforeLoad: ({ context }) => manageGuard(context.user),
 	component: ImportPage,
 });
 
-// Semicolons and comma decimals, matching public/exempel-taggar.csv — that is
-// what Swedish Excel writes, and it opens the downloaded file in columns.
-const EXAMPLE = `tagId;group;groupId;lat;lng
-04:A2:1B;Bromma Scoutkår;1234;57,7089;11,9746
-DEADBEEF;Funktionär;;;`;
+const EXAMPLE = `tagId;groupNo;memberNo
+04:A2:1B;1234;555001
+CAFE0001;1234;
+DEADBEEF;;901234`;
 
-/** Served from public/ under the app's base path. */
 const EXAMPLE_FILE = "/_services/tags/exempel-taggar.csv";
 
 function ImportPage() {
@@ -49,62 +38,7 @@ function ImportPage() {
 	const { canManage } = Route.useRouteContext();
 	const navigate = useNavigate();
 
-	const [csv, setCsv] = useState("");
-	const [mode, setMode] = useState<ImportMode>("create-only");
-	const [preview, setPreview] = useState<ImportPreview | null>(null);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-	const [done, setDone] = useState<string | null>(null);
-
 	if (!canManage) return <AccessDenied />;
-
-	/** Server errors for this flow are Swedish operator-facing messages. */
-	async function readServerError(err: unknown, fallback: string) {
-		if (err instanceof Response) {
-			const text = await err.text().catch(() => "");
-			return text || fallback;
-		}
-		return fallback;
-	}
-
-	async function handleFile(file: File) {
-		setCsv(await file.text());
-		setPreview(null);
-		setDone(null);
-	}
-
-	async function handlePreview() {
-		setBusy(true);
-		setError(null);
-		setDone(null);
-		try {
-			setPreview(await previewImport({ data: { csv, mode } }));
-		} catch (err) {
-			setPreview(null);
-			setError(await readServerError(err, "Kunde inte läsa filen."));
-		} finally {
-			setBusy(false);
-		}
-	}
-
-	async function handleCommit() {
-		setBusy(true);
-		setError(null);
-		try {
-			const result = await commitImport({ data: { csv, mode } });
-			setDone(
-				`Importen klar: ${result.created} skapade, ${result.updated} uppdaterade, ${result.skipped} överhoppade.`,
-			);
-			setPreview(null);
-			setCsv("");
-		} catch (err) {
-			setError(await readServerError(err, "Importen misslyckades."));
-		} finally {
-			setBusy(false);
-		}
-	}
-
-	const hasErrors = (preview?.errors.length ?? 0) > 0;
 
 	return (
 		<Stack spacing={3}>
@@ -112,128 +46,39 @@ function ImportPage() {
 				<Typography variant="h5" component="h1" gutterBottom>
 					Importera taggar
 				</Typography>
-				<Typography variant="body2" color="text.secondary">
-					Klistra in eller välj en CSV-fil. Kolumnerna <code>tagId</code> och{" "}
-					<code>group</code> krävs; <code>groupId</code>, <code>lat</code> och{" "}
-					<code>lng</code> är valfria. Både <code>,</code> och <code>;</code>{" "}
-					som avgränsare fungerar.
-				</Typography>
-				<Paper variant="outlined" sx={{ mt: 2, p: 2, overflowX: "auto" }}>
-					<Typography component="pre" variant="caption" sx={{ m: 0 }}>
-						{EXAMPLE}
-					</Typography>
-				</Paper>
-				<MuiLink
-					href={EXAMPLE_FILE}
-					download
-					variant="body2"
-					sx={{ display: "inline-block", mt: 1 }}
-				>
-					Ladda ner exempelfil
-				</MuiLink>
+				<Stack direction="row" spacing={1}>
+					<ButtonLink
+						to="/admin"
+						search={{ q: "", groupNo: "", page: 1 }}
+						variant="text"
+					>
+						Tillbaka
+					</ButtonLink>
+					<ButtonLink to="/admin/groups/import" variant="text">
+						Importera kårer
+					</ButtonLink>
+					<ButtonLink to="/admin/members/import" variant="text">
+						Importera medlemmar
+					</ButtonLink>
+				</Stack>
 			</Box>
 
-			<TextField
-				label="CSV"
-				value={csv}
-				onChange={(e) => {
-					setCsv(e.target.value);
-					setPreview(null);
-					setDone(null);
-				}}
-				multiline
-				minRows={8}
-				fullWidth
-				disabled={busy}
-				slotProps={{ htmlInput: { style: { fontFamily: "monospace" } } }}
+			<CsvImportForm<ImportPreview>
+				help={
+					<>
+						Kolumnen <code>tagId</code> krävs, och varje rad måste ha{" "}
+						<code>groupNo</code>, <code>memberNo</code> eller båda. Kårnamn och
+						position hämtas från kår- och medlemsregistret — de anges inte här.
+						Både <code>,</code> och <code>;</code> som avgränsare fungerar.
+					</>
+				}
+				example={EXAMPLE}
+				exampleFileUrl={EXAMPLE_FILE}
+				onPreview={(csv, mode) => previewImport({ data: { csv, mode } })}
+				onCommit={(csv, mode) => commitImport({ data: { csv, mode } })}
+				onDone={() => void navigate({ to: "/admin/import" })}
+				renderPreview={(preview) => <PreviewSection preview={preview} />}
 			/>
-
-			<Stack
-				direction={{ xs: "column", sm: "row" }}
-				spacing={2}
-				alignItems={{ sm: "center" }}
-			>
-				<Button component="label" variant="outlined" disabled={busy}>
-					Välj fil…
-					<input
-						type="file"
-						accept=".csv,text/csv,text/plain"
-						hidden
-						onChange={(e) => {
-							const file = e.target.files?.[0];
-							if (file) void handleFile(file);
-						}}
-					/>
-				</Button>
-				<RadioGroup
-					row
-					value={mode}
-					onChange={(e) => {
-						setMode(e.target.value as ImportMode);
-						setPreview(null);
-					}}
-				>
-					<FormControlLabel
-						value="create-only"
-						control={<Radio />}
-						label="Skapa endast nya"
-					/>
-					<FormControlLabel
-						value="upsert"
-						control={<Radio />}
-						label="Uppdatera befintliga"
-					/>
-				</RadioGroup>
-			</Stack>
-
-			{error && <Alert severity="error">{error}</Alert>}
-			{done && <Alert severity="success">{done}</Alert>}
-
-			<Stack direction="row" spacing={2}>
-				<Button
-					variant="contained"
-					onClick={() => void handlePreview()}
-					disabled={busy || csv.trim() === ""}
-				>
-					{busy ? "Arbetar…" : "Förhandsgranska"}
-				</Button>
-				<Button
-					variant="outlined"
-					onClick={() =>
-						void navigate({
-							to: "/admin",
-							search: { q: "", group: "", page: 1 },
-						})
-					}
-					disabled={busy}
-				>
-					Tillbaka
-				</Button>
-			</Stack>
-
-			{preview && <PreviewSection preview={preview} />}
-
-			{preview && (
-				<Box>
-					{hasErrors ? (
-						<Alert severity="error">
-							Rätta felen ovan innan du importerar — hela importen körs som en
-							transaktion och avbryts om någon rad är felaktig.
-						</Alert>
-					) : (
-						<Button
-							variant="contained"
-							color="primary"
-							onClick={() => void handleCommit()}
-							disabled={busy || preview.rows.length === 0}
-						>
-							{busy
-								? "Importerar…"
-								: `Importera ${preview.counts.new + preview.counts.update} rad(er)`}
-						</Button>
-					)}
-				</Box>
-			)}
 		</Stack>
 	);
 }
@@ -259,18 +104,21 @@ function PreviewSection({ preview }: { preview: ImportPreview }) {
 					label={`${preview.counts.errors} fel`}
 					color={preview.counts.errors > 0 ? "error" : "default"}
 				/>
+				{preview.counts.unresolved > 0 && (
+					<Chip
+						label={`${preview.counts.unresolved} okända referenser`}
+						color="warning"
+					/>
+				)}
 			</Stack>
 
-			{preview.errors.length > 0 && (
-				<Alert severity="error">
-					<Stack component="ul" sx={{ m: 0, pl: 2 }}>
-						{preview.errors.map((e) => (
-							<li key={`${e.rowNumber}-${e.message}`}>
-								Rad {e.rowNumber}: {e.message}
-							</li>
-						))}
-					</Stack>
-				</Alert>
+			<CsvErrorList errors={preview.errors} />
+
+			{preview.counts.unresolved > 0 && (
+				<Typography variant="body2" color="text.secondary">
+					Rader med okända referenser importeras ändå — kåren eller medlemmen
+					kan importeras senare, och taggen kopplas då automatiskt.
+				</Typography>
 			)}
 
 			<TableContainer component={Paper} variant="outlined">
@@ -280,9 +128,8 @@ function PreviewSection({ preview }: { preview: ImportPreview }) {
 							<TableCell>Rad</TableCell>
 							<TableCell>Status</TableCell>
 							<TableCell>Tagg-ID</TableCell>
-							<TableCell>Grupp</TableCell>
-							<TableCell>Grupp-ID</TableCell>
-							<TableCell>Position</TableCell>
+							<TableCell>Kår</TableCell>
+							<TableCell>Medlemsnr</TableCell>
 						</TableRow>
 					</TableHead>
 					<TableBody>
@@ -300,23 +147,27 @@ function PreviewSection({ preview }: { preview: ImportPreview }) {
 									{row.tagId}
 								</TableCell>
 								<TableCell>
-									{row.group}
-									{row.currentGroup && row.currentGroup !== row.group && (
-										<Typography
-											variant="caption"
-											color="text.secondary"
-											display="block"
-										>
-											tidigare: {row.currentGroup}
-										</Typography>
+									{row.groupNo ? (
+										<Stack direction="row" spacing={0.5} alignItems="center">
+											<span>
+												{row.groupName
+													? `${row.groupNo} — ${row.groupName}`
+													: row.groupNo}
+											</span>
+											{row.hasUnresolvedRefs && !row.groupName && (
+												<Tooltip title="Kåren finns inte i kårregistret ännu">
+													<WarningAmberIcon
+														fontSize="inherit"
+														color="warning"
+													/>
+												</Tooltip>
+											)}
+										</Stack>
+									) : (
+										"—"
 									)}
 								</TableCell>
-								<TableCell>{row.groupId ?? "—"}</TableCell>
-								<TableCell>
-									{row.lat !== null && row.lng !== null
-										? `${row.lat}, ${row.lng}`
-										: "—"}
-								</TableCell>
+								<TableCell>{row.memberNo ?? "—"}</TableCell>
 							</TableRow>
 						))}
 					</TableBody>

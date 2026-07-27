@@ -58,15 +58,19 @@ src/
   lib/
     auth.ts              # JWT verification with jose + JWKS discovery
     permissions.ts       # Role constants + getCapabilities() — single source of truth
+    route-guards.ts      # manageGuard/lookupGuard for beforeLoad
     api-key.ts           # Static-key auth for the machine API
     tag-id.ts            # normalizeTagId / isValidTagId
-    csv.ts               # Pure CSV parser for bulk import
+    tag-input.ts         # Pure validators shared by the API and the forms
+    resolve-tag.ts       # Tag + Group + Member → resolved name/coordinates
+    csv.ts               # Pure CSV parsers for tags, groups and members
     tag-dto.ts           # Machine-API response shape
     user-context.ts      # React context for the authenticated user
     use-app-bar-title.ts # Sets the shell app bar title via postMessage
   server/                # Server functions (createServerFn)
     auth.ts              # getUser, getUserStatus, requireUser
-    tags.ts              # All tag CRUD, search and import
+    tags.ts              # Tag CRUD, search and import
+    lookups.ts           # Group and Member CRUD and imports
     utils.ts             # withLogging helper
   components/            # Shared UI (forms, NFC button, router-aware MUI links)
   routes/
@@ -97,7 +101,19 @@ prisma/
 gating is a convenience and the server always re-checks.
 
 The machine API key is orthogonal: a JWT never opens `/api/tags`, and the API key
-never opens the UI or `/api/me`.
+never opens the UI or `/api/me`. The key grants both reads and tag registration
+(`POST /api/tags`) — it is not read-only — but not edits or deletes.
+
+### API route conventions
+
+Endpoints under `src/routes/api/` return a stable `error` code, never a Swedish
+message: machine clients match on the code. Validation of tag fields lives in
+`src/lib/tag-input.ts` and is shared with the server functions, which surface its
+Swedish `message` instead — so the two paths can't drift apart.
+
+Always declare handlers for the methods a route does *not* support, returning 405
+with an `Allow` header. An undeclared method falls through to the SSR router and
+answers 200 with the app's HTML shell, which reads as success to an API client.
 
 ### Server Functions Pattern
 
@@ -123,6 +139,28 @@ database — the stored id is uppercase with separators stripped, and that is al
 the machine-API lookup key. This is why the tag id is immutable in the edit form:
 it identifies a physical chip.
 
+### Data model: references, not values
+
+A `Tag` stores only `groupNo` and `memberNo`. The group name and the coordinates
+live in `Group`/`Member` and are combined at read time by `resolveTag()` /
+`resolveTags()` in `#/lib/resolve-tag`. Never denormalise them back onto Tag —
+one Group edit is supposed to fix every tag pointing at it.
+
+- **At least one reference** is required; enforced in `parseTagRefs()`, not by a DB
+  constraint (Prisma can't express a CHECK, and both write paths validate).
+- **No foreign keys, deliberately.** A tag may be registered before its group or
+  member is imported. Such a tag resolves with `resolved: false` and `unresolved`
+  listing which side is missing; the UI shows the bare number with a warning.
+  Deleting a group/member orphans tags rather than cascading — the delete handlers
+  return an `orphaned` count so the UI can warn.
+- **Coordinates prefer the group**, falling back to the member. `coordinateSource`
+  records which was used. Note the check is on the *coordinates*, not the record:
+  a group with a name but no lat/lng still falls through to the member.
+- Reads that return more than one tag must batch-load references
+  (`loadReferences()` in `#/server/tags`) rather than querying per tag.
+- Searching tags by group *name* has to resolve names to numbers first — the name
+  is not on Tag any more.
+
 ### Linking from MUI components
 
 `<Button component={Link}>` loses TanStack Router's typed `to`/`params`/`search`.
@@ -133,9 +171,17 @@ they are built with the router's `createLink`.
 
 - Prisma 7 with PostgreSQL via `@prisma/adapter-pg`
 - Client singleton in `src/db.ts`; cached on `globalThis.__prisma` in dev
-- One model: `Tag`. The Keycloak `sub` is stored as a plain string with the
-  display name denormalized alongside (`updatedBy` / `updatedByName`) — there is
-  no local User table.
+- Three models: `Tag`, `Group`, `Member` (see "Data model" above)
+- The Keycloak `sub` is stored as a plain string with the display name
+  denormalized alongside (`updatedBy` / `updatedByName`) — there is no local User
+  table. Machine-API writes leave `updatedBy` null and set `updatedByName` to
+  `API_ACTOR_NAME`.
+- `prisma migrate diff --from-empty` emits a `CREATE SCHEMA IF NOT EXISTS "public"`
+  line that fails with `permission denied for database` under a non-owner role.
+  Strip it from any hand-generated migration.
+- Migrations can be exercised without Docker using PGlite (a WASM Postgres):
+  install `@electric-sql/pglite` in a scratch dir and `exec` each
+  `migration.sql` in order. Worth doing for anything hand-written.
 
 ## Environment
 

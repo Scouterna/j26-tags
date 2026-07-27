@@ -19,6 +19,20 @@ export * as $Enums from './enums.ts'
 export * from './enums.ts';
 /**
  * Model Tag
- * 
+ * A physical RFID tag. Carries only references — the group name and the
+ * coordinates are resolved from Group/Member at read time, so correcting a camp
+ * site means editing one Group row rather than every tag that points at it.
  */
 export type Tag = Prisma.TagModel
+/**
+ * Model Group
+ * Scout group (kår) lookup: number to name and camp site.
+ */
+export type Group = Prisma.GroupModel
+/**
+ * Model Member
+ * Member lookup: number to the member's own position, when known. Holds no name
+ * — this registry only needs to answer "where does this tag belong", and the
+ * group name comes from Group.
+ */
+export type Member = Prisma.MemberModel

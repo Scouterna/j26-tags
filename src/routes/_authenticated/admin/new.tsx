@@ -13,7 +13,7 @@ import {
 import { manageGuard } from "#/lib/route-guards";
 import { isValidTagId, normalizeTagId } from "#/lib/tag-id";
 import { useAppBarTitle } from "#/lib/use-app-bar-title";
-import { createTag, listGroups } from "#/server/tags";
+import { createTag, listGroupOptions } from "#/server/tags";
 
 export const Route = createFileRoute("/_authenticated/admin/new")({
 	// The lookup page links here with a prefilled id after a failed lookup.
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/_authenticated/admin/new")({
 		tagId: typeof search.tagId === "string" ? search.tagId : "",
 	}),
 	beforeLoad: ({ context }) => manageGuard(context.user),
-	loader: ({ context }) => (context.canManage ? listGroups() : null),
+	loader: ({ context }) => (context.canManage ? listGroupOptions() : null),
 	component: NewTagPage,
 });
 
@@ -59,7 +59,10 @@ function NewTagPage() {
 			await createTag({
 				data: { tagId: normalizedTagId, ...tagFormValuesToInput(values) },
 			});
-			await navigate({ to: "/admin", search: { q: "", group: "", page: 1 } });
+			await navigate({
+				to: "/admin",
+				search: { q: "", groupNo: "", page: 1 },
+			});
 		} catch (err) {
 			setError(
 				err instanceof Response && err.status === 409
@@ -116,7 +119,7 @@ function NewTagPage() {
 							onClick={() =>
 								void navigate({
 									to: "/admin",
-									search: { q: "", group: "", page: 1 },
+									search: { q: "", groupNo: "", page: 1 },
 								})
 							}
 						>

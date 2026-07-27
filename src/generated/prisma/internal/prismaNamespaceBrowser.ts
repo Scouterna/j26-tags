@@ -51,7 +51,9 @@ export const AnyNull = runtime.AnyNull
 
 
 export const ModelName = {
-  Tag: 'Tag'
+  Tag: 'Tag',
+  Group: 'Group',
+  Member: 'Member'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -72,8 +74,20 @@ export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof
 
 export const TagScalarFieldEnum = {
   id: 'id',
-  group: 'group',
-  groupId: 'groupId',
+  groupNo: 'groupNo',
+  memberNo: 'memberNo',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  updatedBy: 'updatedBy',
+  updatedByName: 'updatedByName'
+} as const
+
+export type TagScalarFieldEnum = (typeof TagScalarFieldEnum)[keyof typeof TagScalarFieldEnum]
+
+
+export const GroupScalarFieldEnum = {
+  groupNo: 'groupNo',
+  name: 'name',
   lat: 'lat',
   lng: 'lng',
   createdAt: 'createdAt',
@@ -82,7 +96,20 @@ export const TagScalarFieldEnum = {
   updatedByName: 'updatedByName'
 } as const
 
-export type TagScalarFieldEnum = (typeof TagScalarFieldEnum)[keyof typeof TagScalarFieldEnum]
+export type GroupScalarFieldEnum = (typeof GroupScalarFieldEnum)[keyof typeof GroupScalarFieldEnum]
+
+
+export const MemberScalarFieldEnum = {
+  memberNo: 'memberNo',
+  lat: 'lat',
+  lng: 'lng',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  updatedBy: 'updatedBy',
+  updatedByName: 'updatedByName'
+} as const
+
+export type MemberScalarFieldEnum = (typeof MemberScalarFieldEnum)[keyof typeof MemberScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -1,4 +1,11 @@
-import { Box, Button, Stack, TextField, Typography } from "@mui/material";
+import {
+	Alert,
+	Box,
+	Button,
+	Stack,
+	TextField,
+	Typography,
+} from "@mui/material";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { AccessDenied } from "#/components/access-denied";
@@ -10,7 +17,7 @@ import {
 } from "#/components/tag-form-fields";
 import { manageGuard } from "#/lib/route-guards";
 import { useAppBarTitle } from "#/lib/use-app-bar-title";
-import { deleteTag, getTag, listGroups, updateTag } from "#/server/tags";
+import { deleteTag, getTag, listGroupOptions, updateTag } from "#/server/tags";
 
 export const Route = createFileRoute("/_authenticated/admin/$tagId/edit")({
 	beforeLoad: ({ context }) => manageGuard(context.user),
@@ -19,7 +26,7 @@ export const Route = createFileRoute("/_authenticated/admin/$tagId/edit")({
 
 		const [tag, groups] = await Promise.all([
 			getTag({ data: { tagId: params.tagId } }),
-			listGroups(),
+			listGroupOptions(),
 		]);
 		return { tag, groups };
 	},
@@ -32,10 +39,8 @@ function EditTagPage() {
 	const navigate = useNavigate();
 
 	const [values, setValues] = useState<TagFormValues>({
-		group: data?.tag.group ?? "",
-		groupId: data?.tag.groupId ?? "",
-		lat: data?.tag.lat == null ? "" : String(data.tag.lat),
-		lng: data?.tag.lng == null ? "" : String(data.tag.lng),
+		groupNo: data?.tag.groupNo ?? "",
+		memberNo: data?.tag.memberNo ?? "",
 	});
 	const [submitting, setSubmitting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -44,7 +49,7 @@ function EditTagPage() {
 	const { tag, groups } = data;
 
 	const backToList = () =>
-		navigate({ to: "/admin", search: { q: "", group: "", page: 1 } });
+		navigate({ to: "/admin", search: { q: "", groupNo: "", page: 1 } });
 
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
@@ -59,7 +64,7 @@ function EditTagPage() {
 		setError(null);
 		try {
 			await updateTag({
-				data: { tagId: tag.id, ...tagFormValuesToInput(values) },
+				data: { tagId: tag.tagId, ...tagFormValuesToInput(values) },
 			});
 			await backToList();
 		} catch {
@@ -69,10 +74,10 @@ function EditTagPage() {
 	}
 
 	async function handleDelete() {
-		if (!window.confirm(`Ta bort taggen ${tag.id}?`)) return;
+		if (!window.confirm(`Ta bort taggen ${tag.tagId}?`)) return;
 		setSubmitting(true);
 		try {
-			await deleteTag({ data: { tagId: tag.id } });
+			await deleteTag({ data: { tagId: tag.tagId } });
 			await backToList();
 		} catch {
 			setError("Kunde inte ta bort taggen. Försök igen.");
@@ -87,15 +92,25 @@ function EditTagPage() {
 			</Typography>
 			<form onSubmit={handleSubmit}>
 				<Stack spacing={3} mt={2}>
-					{/* The id is the physical chip's UID — to move metadata to another
+					{/* The id is the physical chip's UID — to move references to another
 					    chip, delete this tag and create a new one. */}
 					<TextField
 						label="Tagg-ID"
-						value={tag.id}
+						value={tag.tagId}
 						fullWidth
 						disabled
 						helperText="Tagg-ID kan inte ändras. Ta bort taggen och skapa en ny i stället."
 					/>
+
+					{tag.unresolved.length > 0 && (
+						<Alert severity="warning">
+							{tag.unresolved.includes("group") && "Kårnumret"}
+							{tag.unresolved.length === 2 && " och "}
+							{tag.unresolved.includes("member") && "Medlemsnumret"} finns inte
+							i registret. Taggen fungerar, men namn och position visas inte
+							förrän posten importerats.
+						</Alert>
+					)}
 
 					<TagFormFields
 						values={values}
@@ -103,6 +118,19 @@ function EditTagPage() {
 						groupOptions={groups}
 						disabled={submitting}
 					/>
+
+					{/* Coordinates and the group name belong to the group/member records,
+					    so they are read-only here — editing one place fixes every tag. */}
+					<Alert severity="info">
+						Kårnamn och position redigeras på kåren respektive medlemmen, inte
+						på taggen.
+						{tag.group ? ` Nuvarande kår: ${tag.group}.` : ""}
+						{tag.lat !== null && tag.lng !== null
+							? ` Position: ${tag.lat}, ${tag.lng} (${
+									tag.coordinateSource === "group" ? "kåren" : "medlemmen"
+								}).`
+							: " Ingen position registrerad."}
+					</Alert>
 
 					{error && <Typography color="error">{error}</Typography>}
 
